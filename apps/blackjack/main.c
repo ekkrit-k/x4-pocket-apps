@@ -250,13 +250,19 @@ static const char* const RANKS[13] = {"A", "2", "3", "4", "5", "6", "7", "8", "9
 // "red" this 1-bit e-ink screen allows. suit: 0 spade, 1 heart, 2 diamond, 3 club.
 static void drawPip(int x, int y, int size, int suit) {
   const int col = (suit == 1 || suit == 2) ? X4_LIGHT : X4_BLACK;
-  if (suit == 0) {  // spade: a triangle, point up, plus a short stem
-    const int h = size * 2 / 3 > 0 ? size * 2 / 3 : 1;
-    for (int r = 0; r <= h; ++r) {
+  if (suit == 0) {  // spade: an upside-down heart (point-up triangle into two lobes) and a
+                     // small flared stem, so it is not just a bare triangle (reads as an arrow)
+    const int d = size / 2 > 0 ? size / 2 : 1;
+    const int h = size / 2 > 0 ? size / 2 : 1;
+    for (int r = 0; r <= h; ++r) {  // triangle: a point at the top, widening toward the lobes
       const int wgt = size * r / h;
       x4_fill(x + size / 2 - wgt / 2, y + r, wgt > 0 ? wgt : 1, 1, col);
     }
-    x4_fill(x + size / 2 - 1, y + h, 2, size - h, col);
+    x4_rfill(x, y + h - d / 2, d, d, d / 2, col);            // left lobe
+    x4_rfill(x + size - d, y + h - d / 2, d, d, d / 2, col);  // right lobe
+    const int stemY = y + h - d / 2 + d;
+    x4_fill(x + size / 2 - 1, stemY, 2, size - (h - d / 2 + d), col);
+    x4_fill(x + size / 2 - size / 10 - 1, y + size - 3, size / 5 + 2, 3, col);  // flared tip
   } else if (suit == 3) {  // club: three discs and a stem
     const int d = size * 2 / 3;
     x4_rfill(x + size / 2 - d / 2, y, d, d, d / 2, col);
