@@ -5,11 +5,14 @@
 // in its row, column or 3x3 box gets a dark frame. Confirm on a solved
 // puzzle goes back to the list.
 //
-// render() and event() each get a fixed gas budget on the device, so the
-// conflict scan (O(cells^2)) runs once per change in checkSolved(), caching
-// a per-cell flag that render() only reads; render() itself draws the grid
-// with a handful of x4_fill calls and one x4_text per cell (centered via
-// X4_CENTER, so no per-cell x4_textw measuring call).
+// render(), event() and init() each get a fixed gas budget on the device
+// (wasm3 charges per instruction, heavily for loop-y code), so none of them
+// may do O(cells^2) work: checkSolved() finds conflicts in O(cells) with
+// per-row/column/box digit counts, called once per change (not from
+// render()); render() draws the grid with a handful of x4_fill calls and
+// one x4_text per cell (centered via X4_CENTER, so no per-cell x4_textw
+// measuring call); init() only calls x4_rows and fetches puzzle names
+// lazily, one x4_read per row actually shown.
 //
 // puzzles.tsv: name<TAB>81 chars, row-major, '0' for empty, '1'..'9' given.
 #include <string.h>
@@ -107,12 +110,13 @@ static int parse(const char* grid) {
   return 1;
 }
 
+// Kept only for the host test (an independent, deliberately slow check of
+// the fast path below); dead code on the device since nothing in this file
+// calls them, so -Os drops them from the shipped wasm.
 static int sameBox(int a, int b) {
   const int ar = a / SIZE, ac = a % SIZE, br = b / SIZE, bc = b % SIZE;
   return ar / 3 == br / 3 && ac / 3 == bc / 3;
 }
-
-// True when idx's digit (if any) repeats in its row, column or box.
 static int conflict(int idx) {
   const int v = value(idx);
   if (!v) return 0;
@@ -125,14 +129,47 @@ static int conflict(int idx) {
   return 0;
 }
 
-// Refreshes the conflicts[] cache (O(cells^2), so call this once per change,
-// never from inside render's per-cell loop) and reports whether the board is
-// completely and correctly filled.
+static int boxOf(int r, int c) { return (r / 3) * 3 + c / 3; }
+
+// Counts checkSolved()'s loop iterations when the host test asks for it (by
+// #define-ing this before #include-ing main.c); a no-op, and thus free, on
+// the device build, where nothing defines it.
+#ifdef SUDOKU_COUNT_ITERS
+long sudoku_iters;
+#define ITER() (++sudoku_iters)
+#else
+#define ITER()
+#endif
+
+// Refreshes the conflicts[] cache in O(cells) (three digit-count tables,
+// one pass to tally them and one to read conflicts back off), not
+// O(cells^2): wasm3's gas charges heavily per loop iteration (branches,
+// local/memory access), so nesting a per-cell scan inside the 81-cell loop
+// is the kind of thing that blows a call's budget. Call this once per
+// change (from event() and openPuzzle()), never from inside render().
 static int checkSolved(void) {
+  uint8_t rowCount[SIZE][10] = {0}, colCount[SIZE][10] = {0}, boxCount[SIZE][10] = {0};
+  for (int i = 0; i < CELLS; ++i) {
+    ITER();
+    const int v = value(i);
+    if (!v) continue;
+    const int r = i / SIZE, c = i % SIZE;
+    ++rowCount[r][v];
+    ++colCount[c][v];
+    ++boxCount[boxOf(r, c)][v];
+  }
   int solved = 1;
   for (int i = 0; i < CELLS; ++i) {
-    conflicts[i] = (uint8_t)conflict(i);
-    if (!value(i) || conflicts[i]) solved = 0;
+    ITER();
+    const int v = value(i);
+    if (!v) {
+      conflicts[i] = 0;
+      solved = 0;
+      continue;
+    }
+    const int r = i / SIZE, c = i % SIZE;
+    conflicts[i] = (uint8_t)(rowCount[r][v] > 1 || colCount[c][v] > 1 || boxCount[boxOf(r, c)][v] > 1);
+    if (conflicts[i]) solved = 0;
   }
   return solved;
 }
