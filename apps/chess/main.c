@@ -380,27 +380,36 @@ static int splitRow(int i, char** name, char** fen, char** moves) {
   return 1;
 }
 
+// x4_rows() is a firmware-side scan and costs the app no gas; x4_read() is a
+// real SD read and is not cheap, so init() must not call it for every row.
+// Only the row offsets are indexed eagerly; a row's name and mate-length are
+// loaded lazily (see ensureRow), just for the puzzles actually shown.
 static void indexPuzzles(void) {
   count = x4_rows(FILE_NAME, rowAt, MAX_PUZZLES);
   if (count < 0) count = 0;
   for (int i = 0; i < count; ++i) {
     names[i][0] = 0;
     mateOf[i] = 0;
-    char *name, *fen, *moves;
-    if (!splitRow(i, &name, &fen, &moves)) continue;
-    const size_t ln = strlen(name);
-    if (ln < NAME_LEN) memcpy(names[i], name, ln + 1);
-    int nmoves = 0, inTok = 0;
-    for (char* c = moves; *c; ++c) {
-      if (*c == ' ') {
-        inTok = 0;
-      } else {
-        if (!inTok) ++nmoves;
-        inTok = 1;
-      }
-    }
-    mateOf[i] = (uint8_t)((nmoves + 1) / 2);
   }
+}
+
+// Loads puzzle i's name and mate-length (one x4_read) if not already cached.
+static void ensureRow(int i) {
+  if (names[i][0]) return;
+  char *name, *fen, *moves;
+  if (!splitRow(i, &name, &fen, &moves)) return;
+  const size_t ln = strlen(name);
+  if (ln < NAME_LEN) memcpy(names[i], name, ln + 1);
+  int nmoves = 0, inTok = 0;
+  for (char* c = moves; *c; ++c) {
+    if (*c == ' ') {
+      inTok = 0;
+    } else {
+      if (!inTok) ++nmoves;
+      inTok = 1;
+    }
+  }
+  mateOf[i] = (uint8_t)((nmoves + 1) / 2);
 }
 
 static void openPuzzle(int i) {
@@ -422,6 +431,7 @@ static void openPuzzle(int i) {
     *end = saved;
     tok = end;
   }
+  mateOf[i] = (uint8_t)((solCount + 1) / 2);  // already parsed; keep the list label in sync
   moveIndex = 0;
   selSq = -1;
   solvedNow = 0;
@@ -581,6 +591,7 @@ static void renderList(void) {
   if (sel >= first + visible) first = sel - visible + 1;
   char label[32];
   for (int i = first; i < count && i < first + visible; ++i) {
+    ensureRow(i);  // one x4_read for a row just entering view; cached after that
     const int y = top + (i - first) * (rowH + gap), on = i == sel, done = isSolved(i);
     const int flags = on ? X4_INVERT : 0;
     if (on) x4_rfill(side, y, wd - 2 * side, rowH, 12, X4_BLACK);
