@@ -123,8 +123,20 @@ def sudoku():  # a 9x9 grid, heavier lines every three cells, a few solved cells
     return finish(im)
 
 
-ICONS = {"2048": g2048, "minesweeper": minesweeper, "nonogram": nonogram, "tarot": tarot,
-         "flashcards": flashcards, "stats": stats, "dashboard": dashboard, "sudoku": sudoku}
+def solitaire():  # a solid card with a knocked-out spade pip, fanned behind a second card
+    im, d, u = canvas()
+    d.rounded_rectangle([2 * u, 10 * u, 26 * u, 44 * u], 3 * u, fill=255)
+    d.rounded_rectangle([18 * u, 4 * u, 46 * u, 38 * u], 3 * u, fill=255)
+    cx, cy = 32 * u, 18 * u
+    d.polygon([(cx, cy - 7 * u), (cx - 6 * u, cy + 3 * u), (cx + 6 * u, cy + 3 * u)], fill=0)
+    d.ellipse([cx - 6 * u, cy - 2 * u, cx, cy + 4 * u], fill=0)
+    d.ellipse([cx, cy - 2 * u, cx + 6 * u, cy + 4 * u], fill=0)
+    d.rectangle([cx - 1 * u, cy + 2 * u, cx + 1 * u, cy + 8 * u], fill=0)
+    return finish(im)
+
+
+ICONS = {"2048": g2048, "minesweeper": minesweeper, "nonogram": nonogram, "tarot": tarot, "flashcards": flashcards,
+         "stats": stats, "dashboard": dashboard, "sudoku": sudoku, "solitaire": solitaire}
 
 if __name__ == "__main__":
     for app, draw in ICONS.items():
