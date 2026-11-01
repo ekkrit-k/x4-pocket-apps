@@ -1,0 +1,9 @@
+{
+  "sdk": 1,
+  "id": "blackjack",
+  "version": "1.0.0",
+  "entry": "app.wasm",
+  "name": { "en": "Blackjack", "th": "แบล็กแจ็ก" },
+  "memory": 16,
+  "save": 24
+}

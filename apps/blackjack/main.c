@@ -1,0 +1,315 @@
+// Blackjack for the Pocket SDK. A 6-deck shoe (312 cards), reshuffled once it is about 75% spent.
+// Dealer stands on soft 17; blackjack pays 3:2. Betting: Left/Right change the bet, Confirm deals.
+// In a hand: Confirm hits, Right stands, Up doubles down (double only on the first two cards, and
+// only with enough chips left). Bankroll and stats are saved on exit; broke, Confirm gives a fresh
+// 100 chips. Back always exits.
+#include <stdio.h>
+#include <string.h>
+
+#include "x4.h"
+
+#define SHOE_CARDS (52 * 6)  // 6 decks
+#define RESHUFFLE_AT (SHOE_CARDS * 3 / 4)
+#define MAX_HAND 16
+#define BET_STEP 10
+
+typedef uint8_t Card;  // 0..51: rank = card % 13 (0=A .. 9=10, 10=J, 11=Q, 12=K), suit = card / 13
+
+enum { BETTING, PLAYING, RESULT };
+enum { R_LOSE, R_WIN, R_PUSH, R_BLACKJACK };
+
+static struct {
+  uint32_t chips, hands, wins, losses, pushes, blackjacks;
+} S;
+_Static_assert(sizeof(S) == 24, "manifest.json \"save\" must match");
+
+static Card shoe[SHOE_CARDS];
+static int shoePos;
+
+static int state, dirty;
+static uint32_t bet, wager;
+static Card player[MAX_HAND], dealer[MAX_HAND];
+static int playerCount, dealerCount, playerValue, dealerValue, doubled, outcome;
+
+static int th(void) { return x4_lang() == 1; }
+static int cardRank(Card c) { return c % 13; }
+static int cardSuit(Card c) { return c / 13; }
+static int cardValue(Card c) {
+  const int r = cardRank(c);
+  return r == 0 ? 11 : r >= 9 ? 10 : r + 1;
+}
+
+// Best total for `cards[0..n)`, reducing aces from 11 to 1 to avoid busting; *soft is whether an
+// ace is still counted as 11.
+static int handValue(const Card* cards, int n, int* soft) {
+  int sum = 0, aces = 0;
+  for (int i = 0; i < n; ++i) {
+    sum += cardValue(cards[i]);
+    aces += cardRank(cards[i]) == 0;
+  }
+  while (sum > 21 && aces > 0) {
+    sum -= 10;
+    --aces;
+  }
+  *soft = aces > 0 && sum <= 21;
+  return sum;
+}
+
+static void shuffleShoe(void) {
+  int c = 0;
+  for (int d = 0; d < 6; ++d)
+    for (int i = 0; i < 52; ++i) shoe[c++] = (Card)i;
+  for (int i = SHOE_CARDS - 1; i > 0; --i) {
+    const int j = (int)(x4_rnd() % (uint32_t)(i + 1));
+    const Card t = shoe[i];
+    shoe[i] = shoe[j];
+    shoe[j] = t;
+  }
+  shoePos = 0;
+}
+
+static Card drawCard(void) {
+  if (shoePos >= SHOE_CARDS) shuffleShoe();
+  return shoe[shoePos++];
+}
+
+static uint32_t maxBet(void) { return S.chips; }
+
+static void clampBet(void) {
+  if (bet > maxBet()) bet = maxBet();
+  if (bet == 0) bet = maxBet() < BET_STEP ? maxBet() : BET_STEP;
+}
+
+static void resolve(void) {
+  int s;
+  playerValue = handValue(player, playerCount, &s);
+  dealerValue = handValue(dealer, dealerCount, &s);
+  const int pBust = playerValue > 21, dBust = dealerValue > 21;
+  const int pBJ = playerCount == 2 && playerValue == 21, dBJ = dealerCount == 2 && dealerValue == 21;
+  ++S.hands;
+  if (pBust) {
+    outcome = R_LOSE;
+    ++S.losses;
+  } else if (pBJ && dBJ) {
+    outcome = R_PUSH;
+    S.chips += wager;
+    ++S.pushes;
+  } else if (pBJ) {
+    outcome = R_BLACKJACK;
+    S.chips += wager + wager * 3 / 2;
+    ++S.wins;
+    ++S.blackjacks;
+  } else if (dBJ || (!dBust && dealerValue > playerValue)) {
+    outcome = R_LOSE;
+    ++S.losses;
+  } else if (dBust || playerValue > dealerValue) {
+    outcome = R_WIN;
+    S.chips += wager * 2;
+    ++S.wins;
+  } else {
+    outcome = R_PUSH;
+    S.chips += wager;
+    ++S.pushes;
+  }
+  dirty = 1;
+  state = RESULT;
+}
+
+// Hits while under 17 (stands on soft 17, as on hard 17: this table never hits at 17+).
+static void dealerPlay(void) {
+  int s;
+  dealerValue = handValue(dealer, dealerCount, &s);
+  while (dealerValue < 17 && dealerCount < MAX_HAND) {
+    dealer[dealerCount++] = drawCard();
+    dealerValue = handValue(dealer, dealerCount, &s);
+  }
+}
+
+static void startHand(void) {
+  if (shoePos >= RESHUFFLE_AT) shuffleShoe();
+  playerCount = dealerCount = 0;
+  player[playerCount++] = drawCard();
+  dealer[dealerCount++] = drawCard();
+  player[playerCount++] = drawCard();
+  dealer[dealerCount++] = drawCard();
+  wager = bet;
+  S.chips -= bet;
+  doubled = 0;
+  dirty = 1;
+  int s;
+  playerValue = handValue(player, playerCount, &s);
+  const int pBJ = playerValue == 21, dBJ = handValue(dealer, dealerCount, &s) == 21;
+  state = PLAYING;
+  if (pBJ || dBJ) resolve();
+}
+
+static void hit(void) {
+  if (state != PLAYING || playerCount >= MAX_HAND) return;
+  player[playerCount++] = drawCard();
+  int s;
+  playerValue = handValue(player, playerCount, &s);
+  dirty = 1;
+  if (playerValue > 21) resolve();
+}
+
+static void stand(void) {
+  if (state != PLAYING) return;
+  dealerPlay();
+  resolve();
+}
+
+static int canDouble(void) { return state == PLAYING && playerCount == 2 && S.chips >= wager; }
+
+static int doubleDown(void) {
+  if (!canDouble()) return 0;
+  S.chips -= wager;
+  wager *= 2;
+  doubled = 1;
+  player[playerCount++] = drawCard();
+  int s;
+  playerValue = handValue(player, playerCount, &s);
+  dirty = 1;
+  if (playerValue > 21) {
+    resolve();
+  } else {
+    dealerPlay();
+    resolve();
+  }
+  return 1;
+}
+
+X4_EXPORT(init) void init(void) {
+  if (x4_load(&S, sizeof(S)) != sizeof(S)) {
+    memset(&S, 0, sizeof(S));
+    S.chips = 100;
+  }
+  shuffleShoe();
+  state = BETTING;
+  bet = 0;
+  if (S.chips > 0) clampBet();
+}
+
+X4_EXPORT(exit) void exit_(void) {
+  if (dirty) x4_save(&S, sizeof(S));
+}
+
+X4_EXPORT(event) int event(int ev) {
+  if (state == BETTING) {
+    if (S.chips == 0) {
+      if (ev != X4_CONFIRM) return 0;
+      S.chips = 100;
+      dirty = 1;
+      clampBet();
+      return 1;
+    }
+    if (ev == X4_LEFT) {
+      bet = bet > BET_STEP ? bet - BET_STEP : (maxBet() < BET_STEP ? maxBet() : BET_STEP);
+    } else if (ev == X4_RIGHT) {
+      const uint32_t mx = maxBet();
+      bet = bet + BET_STEP <= mx ? bet + BET_STEP : mx;
+    } else if (ev == X4_CONFIRM) {
+      startHand();
+    } else {
+      return 0;
+    }
+    return 1;
+  }
+  if (state == PLAYING) {
+    if (ev == X4_CONFIRM) hit();
+    else if (ev == X4_RIGHT) stand();
+    else if (ev == X4_UP) return doubleDown();
+    else return 0;
+    return 1;
+  }
+  // RESULT
+  if (ev != X4_CONFIRM) return 0;
+  state = BETTING;
+  clampBet();
+  return 1;
+}
+
+static void cardLabel(Card c, char* out) {
+  static const char* const RANKS[13] = {"A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"};
+  static const char* const SUITS[4] = {"\xE2\x99\xA0", "\xE2\x99\xA5", "\xE2\x99\xA6", "\xE2\x99\xA3"};  // ♠♥♦♣
+  strcpy(out, RANKS[cardRank(c)]);
+  strcat(out, SUITS[cardSuit(c)]);
+}
+
+// Lays out `n` cards centred in a row, shrinking to fit; hideLast draws the last one face down.
+static void renderHand(int y, const Card* cards, int n, int hideLast) {
+  const int side = 24, innerW = x4_width() - 2 * side, gap = 6;
+  if (n <= 0) return;
+  int cw = (innerW - (n - 1) * gap) / n;
+  if (cw > 56) cw = 56;
+  if (cw < 30) cw = 30;
+  const int ch = cw * 7 / 5;
+  int x = side + (innerW - (n * cw + (n - 1) * gap)) / 2;
+  for (int i = 0; i < n; ++i, x += cw + gap) {
+    x4_rfill(x, y, cw, ch, 6, X4_WHITE);
+    x4_frame(x, y, cw, ch, 2, X4_BLACK);
+    if (hideLast && i == n - 1) {
+      x4_rfill(x + 4, y + 4, cw - 8, ch - 8, 4, X4_DARK);
+    } else {
+      char label[8];
+      cardLabel(cards[i], label);
+      x4_text(x + cw / 2, y + ch / 2 - 8, label, X4_UI12, X4_BOLD | X4_CENTER);
+    }
+  }
+}
+
+static void renderBetting(void) {
+  const int wd = x4_width(), side = 24, top = x4_top() + 8;
+  char line[48];
+  if (S.chips == 0) {
+    x4_textbox(side, (top + x4_bottom()) / 2 - 40, wd - 2 * side, 4,
+               th() ? "คุณหมดเงินแล้ว กด Confirm เพื่อรับเงิน 100 ใหม่"
+                    : "You're out of chips. Press Confirm for a fresh 100",
+               X4_UI12, X4_CENTER);
+    x4_hints(0, th() ? "รับเงิน" : "Reset", 0, 0);
+    return;
+  }
+  snprintf(line, sizeof(line), "%s %u", th() ? "เงิน" : "Chips", S.chips);
+  x4_text(side, top, line, X4_UI12, X4_BOLD);
+  snprintf(line, sizeof(line), "%s %u", th() ? "เดิมพัน" : "Bet", bet);
+  x4_text(wd - side - x4_textw(line, X4_UI12, 0), top, line, X4_UI12, 0);
+  snprintf(line, sizeof(line), "%s %u  W-L-P %u-%u-%u", th() ? "มือ" : "Hands", S.hands, S.wins, S.losses,
+           S.pushes);
+  x4_text(side, top + 30, line, X4_UI10, 0);
+  x4_hints(0, th() ? "แจกไพ่" : "Deal", "-10", "+10");
+}
+
+static void renderTable(void) {
+  const int wd = x4_width(), side = 24, top = x4_top() + 8, bottom = x4_bottom() - 8;
+  const int hideHole = state == PLAYING;
+  int s;
+  const int dealerShown = hideHole ? handValue(dealer, 1, &s) : handValue(dealer, dealerCount, &s);
+  char line[48];
+  x4_text(side, top, th() ? "เจ้ามือ" : "Dealer", X4_UI12, X4_BOLD);
+  snprintf(line, sizeof(line), "%d", dealerShown);
+  x4_text(wd - side - x4_textw(line, X4_UI12, 0), top, line, X4_UI12, 0);
+  renderHand(top + 28, dealer, dealerCount, hideHole);
+
+  const int midY = (top + bottom) / 2 + 10;
+  x4_text(side, midY, th() ? "คุณ" : "You", X4_UI12, X4_BOLD);
+  snprintf(line, sizeof(line), "%d", playerValue);
+  x4_text(wd - side - x4_textw(line, X4_UI12, 0), midY, line, X4_UI12, 0);
+  renderHand(midY + 28, player, playerCount, 0);
+
+  const int msgY = bottom - 56;
+  if (state == PLAYING) {
+    if (canDouble())
+      x4_text(wd / 2, msgY, th() ? "Up = เพิ่มเท่าตัว" : "Up = Double down", X4_UI10, X4_CENTER);
+    x4_hints(0, th() ? "จั่ว" : "Hit", 0, th() ? "หยุด" : "Stand");
+  } else {  // RESULT
+    static const char* const EN[4] = {"Dealer wins", "You win!", "Push", "Blackjack!"};
+    static const char* const TH_[4] = {"เจ้ามือชนะ", "คุณชนะ!", "เสมอ", "แบล็กแจ็ก!"};
+    x4_text(wd / 2, msgY, th() ? TH_[outcome] : EN[outcome], X4_SANS16, X4_BOLD | X4_CENTER);
+    x4_hints(0, th() ? "ต่อ" : "Continue", 0, 0);
+  }
+}
+
+X4_EXPORT(render) void render(void) {
+  x4_title(th() ? "แบล็กแจ็ก" : "Blackjack");
+  if (state == BETTING) renderBetting();
+  else renderTable();
+}
