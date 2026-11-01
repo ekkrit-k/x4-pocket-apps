@@ -243,17 +243,46 @@ static char* putU(char* p, uint32_t v) {
   return p;
 }
 
-static char cardLabelBuf[8];
-static const char* cardLabel(Card c) {
-  static const char* const RANKS[13] = {"A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"};
-  static const char* const SUITS[4] = {"\xE2\x99\xA0", "\xE2\x99\xA5", "\xE2\x99\xA6", "\xE2\x99\xA3"};  // ♠♥♦♣
-  char* p = put(cardLabelBuf, RANKS[cardRank(c)]);
-  p = put(p, SUITS[cardSuit(c)]);
-  *p = 0;
-  return cardLabelBuf;
+static const char* const RANKS[13] = {"A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"};
+
+// A suit pip drawn as a small vector shape, since the device fonts have no ♠♥♦♣ glyphs (they drew
+// as replacement boxes): spades and clubs solid black, hearts and diamonds X4_LIGHT-dithered, the
+// "red" this 1-bit e-ink screen allows. suit: 0 spade, 1 heart, 2 diamond, 3 club.
+static void drawPip(int x, int y, int size, int suit) {
+  const int col = (suit == 1 || suit == 2) ? X4_LIGHT : X4_BLACK;
+  if (suit == 0) {  // spade: a triangle, point up, plus a short stem
+    const int h = size * 2 / 3 > 0 ? size * 2 / 3 : 1;
+    for (int r = 0; r <= h; ++r) {
+      const int wgt = size * r / h;
+      x4_fill(x + size / 2 - wgt / 2, y + r, wgt > 0 ? wgt : 1, 1, col);
+    }
+    x4_fill(x + size / 2 - 1, y + h, 2, size - h, col);
+  } else if (suit == 3) {  // club: three discs and a stem
+    const int d = size * 2 / 3;
+    x4_rfill(x + size / 2 - d / 2, y, d, d, d / 2, col);
+    x4_rfill(x, y + d / 2, d, d, d / 2, col);
+    x4_rfill(x + size - d, y + d / 2, d, d, d / 2, col);
+    x4_fill(x + size / 2 - 1, y + d, 2, size - d, col);
+  } else if (suit == 1) {  // heart: two discs over a downward triangle
+    const int d = size / 2 > 0 ? size / 2 : 1;
+    x4_rfill(x, y, d, d, d / 2, col);
+    x4_rfill(x + size - d, y, d, d, d / 2, col);
+    const int h = size / 2 > 0 ? size / 2 : 1;
+    for (int r = 0; r <= h; ++r) {
+      const int wgt = size - size * r / h;
+      x4_fill(x + size / 2 - wgt / 2, y + d / 2 + r, wgt > 0 ? wgt : 1, 1, col);
+    }
+  } else {  // diamond: a rhombus
+    const int h = size, half = size / 2 > 0 ? size / 2 : 1;
+    for (int r = 0; r <= h; ++r) {
+      const int wgt = r <= half ? size * r / half : size * (h - r) / half;
+      x4_fill(x + size / 2 - wgt / 2, y + r, wgt > 0 ? wgt : 1, 1, col);
+    }
+  }
 }
 
 // Lays out `n` cards centred in a row, shrinking to fit; hideLast draws the last one face down.
+// A shown card has its rank top-left and its suit pip top-right, like a real card's corner.
 static void renderHand(int y, const Card* cards, int n, int hideLast) {
   const int side = 24, innerW = x4_width() - 2 * side, gap = 6;
   if (n <= 0) return;
@@ -261,6 +290,7 @@ static void renderHand(int y, const Card* cards, int n, int hideLast) {
   if (cw > 56) cw = 56;
   if (cw < 30) cw = 30;
   const int ch = cw * 7 / 5;
+  const int pip = cw / 3 > 10 ? cw / 3 : 10;
   int x = side + (innerW - (n * cw + (n - 1) * gap)) / 2;
   for (int i = 0; i < n; ++i, x += cw + gap) {
     x4_rfill(x, y, cw, ch, 6, X4_WHITE);
@@ -268,7 +298,8 @@ static void renderHand(int y, const Card* cards, int n, int hideLast) {
     if (hideLast && i == n - 1) {
       x4_rfill(x + 4, y + 4, cw - 8, ch - 8, 4, X4_DARK);
     } else {
-      x4_text(x + cw / 2, y + ch / 2 - 8, cardLabel(cards[i]), X4_UI12, X4_BOLD | X4_CENTER);
+      x4_text(x + 4, y + 3, RANKS[cardRank(cards[i])], X4_UI10, X4_BOLD);
+      drawPip(x + cw - pip - 4, y + 4, pip, cardSuit(cards[i]));
     }
   }
 }
