@@ -323,19 +323,71 @@ static int genPseudo(const Pos* p, Move* out) {
   return n;
 }
 
+// Fills pinned[64] (1 = that square's piece is pinned to its own king along
+// the line it sits on) and returns whether the king is currently in check.
+// One scan of the 8 rays from the king, instead of a fresh board-wide attack
+// search for every candidate move (see moveIsLegal): a pseudo-legal move by
+// a piece that is not the king, not pinned, and not an en-passant capture
+// can never expose the king (standard chess-engine pin shortcut), so most
+// moves need no further check at all when the king isn't already in check.
+static int computePinsAndCheck(const Pos* p, int white, uint8_t* pinned) {
+  memset(pinned, 0, 64);
+  const int ksq = kingSq(p, white);
+  const int kf = fileOf(ksq), kr = rankOf(ksq);
+  static const int dirs[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+  for (int d = 0; d < 8; ++d) {
+    const int df = dirs[d][0], dr = dirs[d][1];
+    const int diag = df && dr;
+    int f = kf + df, r = kr + dr, ownSq = -1;
+    while (f >= 0 && f <= 7 && r >= 0 && r <= 7) {
+      PROF_ITER();
+      const char c = p->board[sqOf(f, r)];
+      if (c != '.') {
+        if (sameSide(c, white)) {
+          if (ownSq == -1) {
+            ownSq = sqOf(f, r);
+            f += df;
+            r += dr;
+            continue;
+          }
+          break;  // a second blocker: no pin on this ray
+        }
+        const char u = (char)(c >= 'a' ? c - 32 : c);
+        const int isSlider = diag ? (u == 'B' || u == 'Q') : (u == 'R' || u == 'Q');
+        if (ownSq != -1 && isSlider) pinned[ownSq] = 1;
+        break;
+      }
+      f += df;
+      r += dr;
+    }
+  }
+  return attacksSq(p, ksq, !white);
+}
+
+// Is this specific pseudo-legal move actually legal? check/pinned are
+// computePinsAndCheck's result for the position, computed once per call to
+// genLegal/hasLegalMove rather than once per candidate move.
+static int moveIsLegal(const Pos* p, Move mv, int white, int check, const uint8_t* pinned) {
+  const char piece = p->board[mv.from];
+  const char u = (char)(piece >= 'a' ? piece - 32 : piece);
+  if (!check && u != 'K' && !pinned[mv.from] && !(u == 'P' && mv.to == p->ep)) return 1;
+  Pos copy = *p;
+  makeMove(&copy, mv);
+  return !attacksSq(&copy, kingSq(&copy, white), !white);
+}
+
 // Fully legal moves: pseudo-legal moves that do not leave the mover's own
 // king in check.
 static int genLegal(const Pos* p, Move* out, int max) {
   PROF_GENLEGAL();
   Move pseudo[MAX_MOVES];
   const int pn = genPseudo(p, pseudo);
-  int n = 0;
   const int white = p->turn;
-  for (int i = 0; i < pn && n < max; ++i) {
-    Pos copy = *p;
-    makeMove(&copy, pseudo[i]);
-    if (!attacksSq(&copy, kingSq(&copy, white), !white)) out[n++] = pseudo[i];
-  }
+  uint8_t pinned[64];
+  const int check = computePinsAndCheck(p, white, pinned);
+  int n = 0;
+  for (int i = 0; i < pn && n < max; ++i)
+    if (moveIsLegal(p, pseudo[i], white, check, pinned)) out[n++] = pseudo[i];
   return n;
 }
 
@@ -347,11 +399,10 @@ static int hasLegalMove(const Pos* p) {
   Move pseudo[MAX_MOVES];
   const int pn = genPseudo(p, pseudo);
   const int white = p->turn;
-  for (int i = 0; i < pn; ++i) {
-    Pos copy = *p;
-    makeMove(&copy, pseudo[i]);
-    if (!attacksSq(&copy, kingSq(&copy, white), !white)) return 1;
-  }
+  uint8_t pinned[64];
+  const int check = computePinsAndCheck(p, white, pinned);
+  for (int i = 0; i < pn; ++i)
+    if (moveIsLegal(p, pseudo[i], white, check, pinned)) return 1;
   return 0;
 }
 
@@ -488,10 +539,14 @@ static int evaluate(const Pos* p) {
 // --- A cheap, single-ply "AI": no tree search (see the file header) -------
 //
 // Easy: material/PST only, randomised among near-best moves.
-// Medium/Hard: also penalises moving a piece onto an attacked, undefended
-// square (a one-ply static-exchange stand-in) and, for a bounded number of
-// checking candidates, confirms an actual mate-in-1 so it is never missed
-// when available. Hard narrows the random margin to (effectively) none.
+// Medium/Hard: also penalises moving a piece onto a square the opponent
+// already attacked and the mover doesn't already defend (a one-ply
+// static-exchange stand-in, judged from the *pre-move* attack maps -- an
+// approximation, but a fresh board-wide attack scan per candidate move was
+// the single largest cost in the first cut of this AI) and, for a bounded
+// number of directly-checking candidates, confirms an actual mate-in-1 so
+// it is never missed when available. Hard narrows the random margin to
+// (effectively) none.
 
 enum { DIFF_EASY, DIFF_MEDIUM, DIFF_HARD };
 
@@ -504,24 +559,118 @@ static int scoreFor(int moverWhite, const Pos* next) {
   return moverWhite ? e : -e;
 }
 
+// Marks out[64] with 1 on every square `white` attacks: one pass over the
+// pieces (like genPseudo, but only marking squares, not building a move
+// list), used once per aiMove() call instead of calling attacksSq() for
+// every candidate move's destination.
+static void buildAttackMap(const Pos* p, int white, uint8_t* out) {
+  memset(out, 0, 64);
+  static const int kd[8][2] = {{1, 2}, {2, 1}, {-1, 2}, {-2, 1}, {1, -2}, {2, -1}, {-1, -2}, {-2, -1}};
+  static const int rd[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+  static const int bd[4][2] = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+  for (int sq = 0; sq < 64; ++sq) {
+    PROF_SCAN();
+    const char c = p->board[sq];
+    if (!sameSide(c, white)) continue;
+    const char u = (char)(c >= 'a' ? c - 32 : c);
+    const int f = fileOf(sq), r = rankOf(sq);
+    if (u == 'P') {
+      const int dir = white ? 1 : -1, nr = r + dir;
+      if (nr >= 0 && nr <= 7)
+        for (int df = -1; df <= 1; df += 2) {
+          const int nf = f + df;
+          if (nf >= 0 && nf <= 7) out[sqOf(nf, nr)] = 1;
+        }
+    } else if (u == 'N') {
+      for (int i = 0; i < 8; ++i) {
+        const int nf = f + kd[i][0], nr = r + kd[i][1];
+        if (nf >= 0 && nf <= 7 && nr >= 0 && nr <= 7) out[sqOf(nf, nr)] = 1;
+      }
+    } else if (u == 'K') {
+      for (int df = -1; df <= 1; ++df)
+        for (int dr = -1; dr <= 1; ++dr) {
+          if (!df && !dr) continue;
+          const int nf = f + df, nr = r + dr;
+          if (nf >= 0 && nf <= 7 && nr >= 0 && nr <= 7) out[sqOf(nf, nr)] = 1;
+        }
+    } else {
+      for (int pass = 0; pass < 2; ++pass) {
+        if (pass == 0 && !(u == 'B' || u == 'Q')) continue;
+        if (pass == 1 && !(u == 'R' || u == 'Q')) continue;
+        const int(*dirs)[2] = pass == 0 ? bd : rd;
+        for (int i = 0; i < 4; ++i) {
+          int f2 = f + dirs[i][0], r2 = r + dirs[i][1];
+          while (f2 >= 0 && f2 <= 7 && r2 >= 0 && r2 <= 7) {
+            PROF_ITER();
+            out[sqOf(f2, r2)] = 1;
+            if (p->board[sqOf(f2, r2)] != '.') break;
+            f2 += dirs[i][0];
+            r2 += dirs[i][1];
+          }
+        }
+      }
+    }
+  }
+}
+
+// Does the piece that just landed on `to` attack `king` directly, from
+// there? (Not a discovered check: that needs a board-wide scan, which this
+// AI skips to stay cheap -- see the file header.)
+static int pieceGivesCheck(const Pos* next, int to, int king) {
+  if (king < 0) return 0;
+  const char c = next->board[to];
+  const char u = (char)(c >= 'a' ? c - 32 : c);
+  const int tf = fileOf(to), tr = rankOf(to), kf = fileOf(king), kr = rankOf(king);
+  const int df = kf - tf, dr = kr - tr;
+  if (!df && !dr) return 0;
+  if (u == 'N') return (absi(df) == 1 && absi(dr) == 2) || (absi(df) == 2 && absi(dr) == 1);
+  if (u == 'K') return absi(df) <= 1 && absi(dr) <= 1;
+  if (u == 'P') return dr == (isWhitePiece(c) ? 1 : -1) && absi(df) == 1;
+  const int sameRank = dr == 0, sameFile = df == 0, sameDiag = absi(df) == absi(dr);
+  int stepF, stepR;
+  if ((u == 'R' || u == 'Q') && (sameRank || sameFile)) {
+    stepF = df > 0 ? 1 : (df < 0 ? -1 : 0);
+    stepR = dr > 0 ? 1 : (dr < 0 ? -1 : 0);
+  } else if ((u == 'B' || u == 'Q') && sameDiag) {
+    stepF = df > 0 ? 1 : -1;
+    stepR = dr > 0 ? 1 : -1;
+  } else {
+    return 0;
+  }
+  int f = tf + stepF, r = tr + stepR;
+  while (f != kf || r != kr) {
+    PROF_ITER();
+    if (next->board[sqOf(f, r)] != '.') return 0;
+    f += stepF;
+    r += stepR;
+  }
+  return 1;
+}
+
 static Move aiMove(const Pos* p, int difficulty) {
   Move legal[MAX_MOVES];
   const int n = genLegal(p, legal, MAX_MOVES);
   if (n == 0) return (Move){0, 0, 0};
   int scores[MAX_MOVES];
   int best = -2000000;
-  const int cap = difficulty == DIFF_HARD ? 5 : 3;  // bounds the expensive mate-confirm calls
+  const int cap = 2;  // bounds the expensive mate-confirm (hasLegalMove) calls
   int mateChecks = 0;
+  uint8_t atkMover[64], atkOther[64];  // "before the move" attack maps (an approximation, see above)
+  const int enemyKing = kingSq(p, !p->turn);
+  if (difficulty != DIFF_EASY) {
+    buildAttackMap(p, p->turn, atkMover);
+    buildAttackMap(p, !p->turn, atkOther);
+  }
   for (int i = 0; i < n; ++i) {
     Pos next = *p;
     const char movedPiece = p->board[legal[i].from];
     makeMove(&next, legal[i]);
     int score = scoreFor(p->turn, &next);
     if (difficulty != DIFF_EASY) {
-      if (attacksSq(&next, legal[i].to, next.turn) && !attacksSq(&next, legal[i].to, !next.turn)) {
+      if (atkOther[legal[i].to] && !atkMover[legal[i].to]) {
         score -= pieceValue(movedPiece);  // hangs the piece for nothing next move
       }
-      if (mateChecks < cap && inCheck(&next, next.turn)) {
+      if (mateChecks < cap && pieceGivesCheck(&next, legal[i].to, enemyKing)) {
         ++mateChecks;
         if (!hasLegalMove(&next)) score = MATE_BONUS;
       }
