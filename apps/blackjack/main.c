@@ -3,7 +3,6 @@
 // In a hand: Confirm hits, Right stands, Up doubles down (double only on the first two cards, and
 // only with enough chips left). Bankroll and stats are saved on exit; broke, Confirm gives a fresh
 // 100 chips. Back always exits.
-#include <stdio.h>
 #include <string.h>
 
 #include "x4.h"
@@ -228,11 +227,30 @@ X4_EXPORT(event) int event(int ev) {
   return 1;
 }
 
-static void cardLabel(Card c, char* out) {
+// Hand-rolled text building (no stdio/snprintf: wasm32-wasi's libc pulls in ~20 KB of stdio and
+// malloc for that, more than this app's whole code). `put`/`putU` append and return the new end;
+// the caller null-terminates. All scratch buffers below are static: the firmware gives each app
+// only a 4 KB wasm stack.
+static char* put(char* p, const char* s) {
+  while (*s) *p++ = *s++;
+  return p;
+}
+static char* putU(char* p, uint32_t v) {
+  char d[10];
+  int n = 0;
+  do d[n++] = (char)('0' + v % 10); while ((v /= 10) > 0);
+  while (n) *p++ = d[--n];
+  return p;
+}
+
+static char cardLabelBuf[8];
+static const char* cardLabel(Card c) {
   static const char* const RANKS[13] = {"A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"};
   static const char* const SUITS[4] = {"\xE2\x99\xA0", "\xE2\x99\xA5", "\xE2\x99\xA6", "\xE2\x99\xA3"};  // ♠♥♦♣
-  strcpy(out, RANKS[cardRank(c)]);
-  strcat(out, SUITS[cardSuit(c)]);
+  char* p = put(cardLabelBuf, RANKS[cardRank(c)]);
+  p = put(p, SUITS[cardSuit(c)]);
+  *p = 0;
+  return cardLabelBuf;
 }
 
 // Lays out `n` cards centred in a row, shrinking to fit; hideLast draws the last one face down.
@@ -250,16 +268,15 @@ static void renderHand(int y, const Card* cards, int n, int hideLast) {
     if (hideLast && i == n - 1) {
       x4_rfill(x + 4, y + 4, cw - 8, ch - 8, 4, X4_DARK);
     } else {
-      char label[8];
-      cardLabel(cards[i], label);
-      x4_text(x + cw / 2, y + ch / 2 - 8, label, X4_UI12, X4_BOLD | X4_CENTER);
+      x4_text(x + cw / 2, y + ch / 2 - 8, cardLabel(cards[i]), X4_UI12, X4_BOLD | X4_CENTER);
     }
   }
 }
 
+static char line[48];
+
 static void renderBetting(void) {
   const int wd = x4_width(), side = 24, top = x4_top() + 8;
-  char line[48];
   if (S.chips == 0) {
     x4_textbox(side, (top + x4_bottom()) / 2 - 40, wd - 2 * side, 4,
                th() ? "คุณหมดเงินแล้ว กด Confirm เพื่อรับเงิน 100 ใหม่"
@@ -268,12 +285,23 @@ static void renderBetting(void) {
     x4_hints(0, th() ? "รับเงิน" : "Reset", 0, 0);
     return;
   }
-  snprintf(line, sizeof(line), "%s %u", th() ? "เงิน" : "Chips", S.chips);
+  char* p = put(line, th() ? "เงิน " : "Chips ");
+  p = putU(p, S.chips);
+  *p = 0;
   x4_text(side, top, line, X4_UI12, X4_BOLD);
-  snprintf(line, sizeof(line), "%s %u", th() ? "เดิมพัน" : "Bet", bet);
+  p = put(line, th() ? "เดิมพัน " : "Bet ");
+  p = putU(p, bet);
+  *p = 0;
   x4_text(wd - side - x4_textw(line, X4_UI12, 0), top, line, X4_UI12, 0);
-  snprintf(line, sizeof(line), "%s %u  W-L-P %u-%u-%u", th() ? "มือ" : "Hands", S.hands, S.wins, S.losses,
-           S.pushes);
+  p = put(line, th() ? "มือ " : "Hands ");
+  p = putU(p, S.hands);
+  p = put(p, "  W-L-P ");
+  p = putU(p, S.wins);
+  p = put(p, "-");
+  p = putU(p, S.losses);
+  p = put(p, "-");
+  p = putU(p, S.pushes);
+  *p = 0;
   x4_text(side, top + 30, line, X4_UI10, 0);
   x4_hints(0, th() ? "แจกไพ่" : "Deal", "-10", "+10");
 }
@@ -283,15 +311,14 @@ static void renderTable(void) {
   const int hideHole = state == PLAYING;
   int s;
   const int dealerShown = hideHole ? handValue(dealer, 1, &s) : handValue(dealer, dealerCount, &s);
-  char line[48];
   x4_text(side, top, th() ? "เจ้ามือ" : "Dealer", X4_UI12, X4_BOLD);
-  snprintf(line, sizeof(line), "%d", dealerShown);
+  *putU(line, (uint32_t)dealerShown) = 0;
   x4_text(wd - side - x4_textw(line, X4_UI12, 0), top, line, X4_UI12, 0);
   renderHand(top + 28, dealer, dealerCount, hideHole);
 
   const int midY = (top + bottom) / 2 + 10;
   x4_text(side, midY, th() ? "คุณ" : "You", X4_UI12, X4_BOLD);
-  snprintf(line, sizeof(line), "%d", playerValue);
+  *putU(line, (uint32_t)playerValue) = 0;
   x4_text(wd - side - x4_textw(line, X4_UI12, 0), midY, line, X4_UI12, 0);
   renderHand(midY + 28, player, playerCount, 0);
 
