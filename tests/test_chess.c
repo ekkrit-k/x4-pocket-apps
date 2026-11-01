@@ -168,6 +168,29 @@ int main(void) {
          g_workIters, g_boardScans, g_genLegalCalls, g_hasLegalCalls);
   CHECK(g_genLegalCalls == 1 && g_hasLegalCalls == 1);
 
+  // The actual worst case: a human move (selected-piece generation and the
+  // click-to-click validation genLegal() inside gameEvent) immediately
+  // followed by the computer's Hard reply, both within one event() call, in
+  // the busy position above -- this is what must fit the device's gas
+  // budget in a single call.
+  CHECK(parseFEN("r2q1rk1/ppp2ppp/2np1n2/2b1p3/2B1P1b1/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 6 8", &cur));
+  screen = SCR_GAME;
+  mode = MODE_VS_COMPUTER;
+  difficulty = DIFF_HARD;
+  humanWhite = 1;
+  hasPrev = 0;
+  hasLastMove = 0;
+  selSq = -1;
+  gameOver = GAME_NONE;
+  msg = MSG_NONE;
+  g_workIters = g_boardScans = g_genLegalCalls = g_hasLegalCalls = 0;
+  playMove(sqOf(2, 2), sqOf(3, 4));  // Nc3-d5, a plain legal developing move
+  printf(
+      "  combined human move + Hard AI reply (busy middlegame): workIters=%ld boardScans=%ld genLegalCalls=%ld "
+      "hasLegalCalls=%ld\n",
+      g_workIters, g_boardScans, g_genLegalCalls, g_hasLegalCalls);
+  CHECK(g_workIters <= 800);
+
   // --- Save/load round trip, undo (both plies vs the computer) ---------
   stub_save_len = -1;
   init();
