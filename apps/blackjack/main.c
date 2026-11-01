@@ -281,25 +281,40 @@ static void drawPip(int x, int y, int size, int suit) {
   }
 }
 
-// Lays out `n` cards centred in a row, shrinking to fit; hideLast draws the last one face down.
-// A shown card has its rank top-left and its suit pip top-right, like a real card's corner.
+#define CARD_W 100  // ~2x a thumbnail card; CARD_H keeps the same 5:7 ratio the small cards used
+#define CARD_H (CARD_W * 7 / 5)
+
+// Lays out `n` cards at CARD_W x CARD_H, centred in a row; hideLast draws the last one face down.
+// A shown card has its rank top-left and its suit pip top-right, like a real card's corner, plus
+// a big centred pip on the face when the cards are not overlapping. Past a hand of 4 the cards no
+// longer all fit side by side, so they fan (overlap) right-to-left, each new one drawn on top but
+// never covering the rank corner of the one before it.
 static void renderHand(int y, const Card* cards, int n, int hideLast) {
-  const int side = 24, innerW = x4_width() - 2 * side, gap = 6;
+  const int side = 24, innerW = x4_width() - 2 * side, gap = 10;
   if (n <= 0) return;
-  int cw = (innerW - (n - 1) * gap) / n;
-  if (cw > 56) cw = 56;
-  if (cw < 30) cw = 30;
-  const int ch = cw * 7 / 5;
-  const int pip = cw / 3 > 10 ? cw / 3 : 10;
-  int x = side + (innerW - (n * cw + (n - 1) * gap)) / 2;
-  for (int i = 0; i < n; ++i, x += cw + gap) {
-    x4_rfill(x, y, cw, ch, 6, X4_WHITE);
+  const int cw = CARD_W, ch = CARD_H;
+  int step = cw + gap;
+  if (n > 1) {
+    const int fan = (innerW - cw) / (n - 1);
+    // Must stay wide enough to clear the rank corner (text + a small gap) of the card underneath.
+    const int minStep = x4_textw("10", X4_SANS18, X4_BOLD) + 14;
+    if (fan < step) step = fan < minStep ? minStep : fan;
+  }
+  const int overlapping = step < cw + gap;
+  const int pip = cw / 3;
+  const int bigPip = ch * 2 / 5;
+  const int totalW = cw + (n - 1) * step;
+  int x = side + (innerW - totalW) / 2;
+  if (x < side) x = side;
+  for (int i = 0; i < n; ++i, x += step) {
+    x4_rfill(x, y, cw, ch, 8, X4_WHITE);
     x4_frame(x, y, cw, ch, 2, X4_BLACK);
     if (hideLast && i == n - 1) {
-      x4_rfill(x + 4, y + 4, cw - 8, ch - 8, 4, X4_DARK);
+      x4_rfill(x + 5, y + 5, cw - 10, ch - 10, 5, X4_DARK);
     } else {
-      x4_text(x + 4, y + 3, RANKS[cardRank(cards[i])], X4_UI10, X4_BOLD);
-      drawPip(x + cw - pip - 4, y + 4, pip, cardSuit(cards[i]));
+      x4_text(x + 5, y + 4, RANKS[cardRank(cards[i])], X4_SANS18, X4_BOLD);
+      drawPip(x + cw - pip - 5, y + 6, pip, cardSuit(cards[i]));
+      if (!overlapping) drawPip(x + (cw - bigPip) / 2, y + (ch - bigPip) / 2, bigPip, cardSuit(cards[i]));
     }
   }
 }
