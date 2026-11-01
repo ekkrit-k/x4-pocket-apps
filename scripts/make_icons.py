@@ -109,8 +109,18 @@ def dashboard():  # a gauge: solid half-disc, a knocked-out needle and hub
     return finish(im)
 
 
+def chanting():  # a lotus: three solid petals knocked out with vein lines, on a base line
+    im, d, u = canvas()
+    cx, baseY = 24 * u, 34 * u
+    for dx, h, w in ((0, 30 * u, 11 * u), (-13 * u, 24 * u, 10 * u), (13 * u, 24 * u, 10 * u)):
+        d.ellipse([cx + dx - w, baseY - h, cx + dx + w, baseY], fill=255)
+        d.line([(cx + dx, baseY - h + 3 * u), (cx + dx, baseY - 3 * u)], fill=0, width=int(1.5 * u))
+    d.rounded_rectangle([5 * u, baseY, 43 * u, baseY + 5 * u], 2 * u, fill=255)
+    return finish(im)
+
+
 ICONS = {"2048": g2048, "minesweeper": minesweeper, "nonogram": nonogram, "tarot": tarot,
-         "flashcards": flashcards, "stats": stats, "dashboard": dashboard}
+         "flashcards": flashcards, "stats": stats, "dashboard": dashboard, "chanting": chanting}
 
 if __name__ == "__main__":
     for app, draw in ICONS.items():

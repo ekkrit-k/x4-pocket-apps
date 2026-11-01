@@ -1,0 +1,9 @@
+{
+  "sdk": 2,
+  "id": "chanting",
+  "version": "1.0.0",
+  "entry": "app.wasm",
+  "name": { "en": "Chanting", "th": "บทสวดมนต์" },
+  "memory": 16,
+  "save": 12
+}
