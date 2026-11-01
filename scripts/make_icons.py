@@ -109,8 +109,22 @@ def dashboard():  # a gauge: solid half-disc, a knocked-out needle and hub
     return finish(im)
 
 
+def sudoku():  # a 9x9 grid, heavier lines every three cells, a few solved cells filled solid
+    im, d, u = canvas()
+    x0, n, cell = 3, 9, 42 / 9
+    for i in range(n + 1):
+        w = 3 if i % 3 == 0 else 1
+        x = (x0 + i * cell) * u
+        d.line([(x, x0 * u), (x, (x0 + 42) * u)], fill=255, width=int(w * u))
+        d.line([(x0 * u, x), ((x0 + 42) * u, x)], fill=255, width=int(w * u))
+    for r, c in ((0, 0), (1, 4), (2, 7), (4, 2), (4, 6), (6, 1), (7, 4), (8, 8)):
+        bx, by = (x0 + c * cell) * u, (x0 + r * cell) * u
+        d.rectangle([bx + 1.5 * u, by + 1.5 * u, bx + cell * u - 1.5 * u, by + cell * u - 1.5 * u], fill=255)
+    return finish(im)
+
+
 ICONS = {"2048": g2048, "minesweeper": minesweeper, "nonogram": nonogram, "tarot": tarot,
-         "flashcards": flashcards, "stats": stats, "dashboard": dashboard}
+         "flashcards": flashcards, "stats": stats, "dashboard": dashboard, "sudoku": sudoku}
 
 if __name__ == "__main__":
     for app, draw in ICONS.items():
