@@ -584,7 +584,13 @@ static void renderList(void) {
     x4_hints(0, 0, 0, 0);
     return;
   }
-  const int rowH = 52, gap = 6, lh = x4_lineh(X4_UI12), top = x4_top() + 8;
+  // Two stacked lines (name, then the mate-length subtitle) with their own
+  // line heights, so the row height adapts to the actual fonts instead of a
+  // guessed constant (which could make the two lines overlap).
+  const int lh12 = x4_lineh(X4_UI12), lh10 = x4_lineh(X4_UI10);
+  const int pad = 8, lineGap = 2, gap = 6;
+  const int rowH = pad * 2 + lh12 + lineGap + lh10;
+  const int top = x4_top() + 8;
   int visible = (x4_bottom() - top) / (rowH + gap);
   if (visible < 1) visible = 1;
   if (sel < first) first = sel;
@@ -595,13 +601,13 @@ static void renderList(void) {
     const int y = top + (i - first) * (rowH + gap), on = i == sel, done = isSolved(i);
     const int flags = on ? X4_INVERT : 0;
     if (on) x4_rfill(side, y, wd - 2 * side, rowH, 12, X4_BLACK);
-    x4_text(side + 16, y + (rowH - lh) / 2, names[i][0] ? names[i] : "?", X4_UI12, flags);
+    const int nameY = y + pad, subY = nameY + lh12 + lineGap;
+    x4_text(side + 16, nameY, names[i][0] ? names[i] : "?", X4_UI12, flags);
     fmtInt(label, t ? "รุกฆาตใน " : "Mate in ", mateOf[i]);
-    const int subY = y + rowH - x4_lineh(X4_UI10) - 4;
     x4_text(side + 16, subY, label, X4_UI10, flags);
     if (done) {
       const char* tick = t ? "เสร็จแล้ว" : "Solved";
-      x4_text(wd - side - 16 - x4_textw(tick, X4_UI10, 0), y + (rowH - x4_lineh(X4_UI10)) / 2, tick, X4_UI10, flags);
+      x4_text(wd - side - 16 - x4_textw(tick, X4_UI10, 0), y + (rowH - lh10) / 2, tick, X4_UI10, flags);
     }
   }
   x4_hints(0, t ? "เล่น" : "Play", "<", ">");
