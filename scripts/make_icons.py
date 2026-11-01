@@ -109,8 +109,53 @@ def dashboard():  # a gauge: solid half-disc, a knocked-out needle and hub
     return finish(im)
 
 
+def blackjack():  # a playing card with a diamond pip, like a real card's face
+    im, d, u = canvas()
+    d.rounded_rectangle([9 * u, 2 * u, 39 * u, 46 * u], 4 * u, fill=255)
+    cx, cy = 24 * u, 24 * u
+    d.polygon([(cx, cy - 13 * u), (cx + 9 * u, cy), (cx, cy + 13 * u), (cx - 9 * u, cy)], fill=0)
+    d.polygon([(13 * u, 7 * u), (15.5 * u, 10 * u), (13 * u, 13 * u), (10.5 * u, 10 * u)], fill=0)
+    d.polygon([(35 * u, 35 * u), (37.5 * u, 38 * u), (35 * u, 41 * u), (32.5 * u, 38 * u)], fill=0)
+    return finish(im)
+
+
+def wisdom():  # a speech bubble with two knocked-out quotation marks
+    im, d, u = canvas()
+    d.rounded_rectangle([4 * u, 4 * u, 44 * u, 34 * u], 8 * u, fill=255)
+    d.polygon([(14 * u, 33 * u), (22 * u, 33 * u), (12 * u, 44 * u)], fill=255)
+    for cx in (17 * u, 29 * u):
+        d.rounded_rectangle([cx - 4 * u, 12 * u, cx + 2 * u, 20 * u], 2 * u, fill=0)
+        d.polygon([(cx - 4 * u, 20 * u), (cx - 7 * u, 26 * u), (cx - 1 * u, 20 * u)], fill=0)
+    return finish(im)
+
+
+def dhamma():  # a dharma wheel: a solid ring with eight spokes to a knocked-out hub
+    im, d, u = canvas()
+    c = 24 * u
+    d.ellipse([c - 20 * u, c - 20 * u, c + 20 * u, c + 20 * u], fill=255)
+    d.ellipse([c - 14 * u, c - 14 * u, c + 14 * u, c + 14 * u], fill=0)
+    for i in range(8):
+        a = i * math.pi / 4
+        dx, dy = 15 * u * math.cos(a), 15 * u * math.sin(a)
+        d.line([(c - dx, c - dy), (c + dx, c + dy)], fill=255, width=int(3 * u))
+    d.ellipse([c - 5 * u, c - 5 * u, c + 5 * u, c + 5 * u], fill=255)
+    return finish(im)
+
+
+def bible():  # an open book with a knocked-out spine and a cross on the right page
+    im, d, u = canvas()
+    d.polygon([(4 * u, 10 * u), (24 * u, 4 * u), (44 * u, 10 * u), (44 * u, 42 * u), (24 * u, 36 * u),
+               (4 * u, 42 * u)], fill=255)
+    d.line([(24 * u, 4 * u), (24 * u, 36 * u)], fill=0, width=int(2 * u))
+    cx, cy = 33 * u, 22 * u
+    d.rectangle([cx - 2 * u, cy - 9 * u, cx + 2 * u, cy + 9 * u], fill=0)
+    d.rectangle([cx - 7 * u, cy - 3 * u, cx + 7 * u, cy + 3 * u], fill=0)
+    return finish(im)
+
+
 ICONS = {"2048": g2048, "minesweeper": minesweeper, "nonogram": nonogram, "tarot": tarot,
-         "flashcards": flashcards, "stats": stats, "dashboard": dashboard}
+         "flashcards": flashcards, "stats": stats, "dashboard": dashboard, "blackjack": blackjack,
+         "wisdom": wisdom, "dhamma": dhamma, "bible": bible}
 
 if __name__ == "__main__":
     for app, draw in ICONS.items():

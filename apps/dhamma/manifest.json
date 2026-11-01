@@ -1,0 +1,9 @@
+{
+  "sdk": 2,
+  "id": "dhamma",
+  "version": "1.0.0",
+  "entry": "app.wasm",
+  "name": { "en": "Dhamma", "th": "ธรรมะ" },
+  "memory": 16,
+  "save": 4
+}
