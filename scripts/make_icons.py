@@ -135,8 +135,21 @@ def solitaire():  # a solid card with a knocked-out spade pip, fanned behind a s
     return finish(im)
 
 
+def chess():  # a knight silhouette (head, mane notch, ear) on a solid base, eye knocked out
+    im, d, u = canvas()
+    pts = [
+        (30 * u, 44 * u), (14 * u, 44 * u), (14 * u, 37 * u), (18 * u, 33 * u), (15 * u, 27 * u),
+        (18 * u, 19 * u), (23 * u, 12 * u), (30 * u, 9 * u), (37 * u, 13 * u), (31 * u, 16 * u),
+        (35 * u, 20 * u), (30 * u, 23 * u), (34 * u, 28 * u), (29 * u, 31 * u), (32 * u, 36 * u),
+        (30 * u, 40 * u),
+    ]
+    d.polygon(pts, fill=255)
+    d.ellipse([25 * u, 18 * u, 29 * u, 22 * u], fill=0)
+    return finish(im)
+
+
 ICONS = {"2048": g2048, "minesweeper": minesweeper, "nonogram": nonogram, "tarot": tarot, "flashcards": flashcards,
-         "stats": stats, "dashboard": dashboard, "sudoku": sudoku, "solitaire": solitaire}
+         "stats": stats, "dashboard": dashboard, "sudoku": sudoku, "solitaire": solitaire, "chess": chess}
 
 if __name__ == "__main__":
     for app, draw in ICONS.items():
