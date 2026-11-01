@@ -1,5 +1,6 @@
 #include "stub.h"
 
+#define SUDOKU_COUNT_ITERS  // exposes sudoku_iters: checkSolved()'s loop-iteration count
 #include "../apps/sudoku/main.c"
 
 // Brute-force solution counter (independent of main.c's own logic), capped at `limit`.
@@ -157,6 +158,14 @@ int main(void) {
   dirty = 0;
   CHECK(event(X4_CONFIRM_HOLD) && entries[blankIdx] == 0 && dirty);
   CHECK(event(X4_CONFIRM_HOLD) == 0);  // already blank: no-op
+
+  // Every entry/clear calls checkSolved() once, which must stay O(cells),
+  // not O(cells^2) (wasm3 charges heavily per loop iteration on the
+  // device); a rough proxy here, since gas isn't metered on the host.
+  sudoku_iters = 0;
+  event(X4_CONFIRM);       // one more digit-cycle step; recomputes conflicts once
+  CHECK(sudoku_iters > 0 && sudoku_iters < 5000);
+  event(X4_CONFIRM_HOLD);  // back to blank, so the section below is unaffected
 
   // Conflict detection: two equal digits in the same row.
   int a = -1, b = -1;
