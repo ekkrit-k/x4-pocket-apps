@@ -69,11 +69,15 @@ int main(void) {
   checkPagination(1);
   CHECK(pages > 1);
 
-  // Navigation from the list: Confirm opens at page 0; Down/Right advance,
-  // Up/Left go back, and neither end wraps.
+  // Navigation from the list: Confirm opens at page 0; pagination is only
+  // computed on the next render() (x4_textbox is a drawing call), and
+  // Down/Right advance, Up/Left go back, neither end wrapping.
   sel = 4;
   event(X4_CONFIRM);
-  CHECK(reading && chant == 4 && page == 0 && showMeaning);
+  CHECK(reading && chant == 4 && page == 0);
+  CHECK(!pagesValid && event(X4_DOWN) == 0);  // nothing moves before the first render()
+  RENDER();
+  CHECK(pagesValid && showMeaning && pages > 1);
   CHECK(event(X4_UP) == 0 && event(X4_LEFT) == 0 && page == 0);
   int steps = 0;
   while (event(X4_DOWN)) ++steps;
@@ -82,15 +86,19 @@ int main(void) {
   }
   CHECK(page == 0);
 
-  // Confirm toggles the meanings and keeps roughly the same verse on screen.
+  // Confirm toggles the meanings (relayout deferred to the next render()) and
+  // keeps roughly the same verse on screen.
   page = 1;
   const uint32_t topBefore = pageStart[page];
   event(X4_CONFIRM);
-  CHECK(!showMeaning);
+  CHECK(!showMeaning && !pagesValid);
+  RENDER();
+  CHECK(pagesValid && pageStart[page] <= topBefore);
   const int pagesNoMeaning = pages;
-  CHECK(pageStart[page] <= topBefore);
   event(X4_CONFIRM);
-  CHECK(showMeaning && pages > pagesNoMeaning);  // taller rows with meanings shown -> more pages
+  CHECK(showMeaning && !pagesValid);
+  RENDER();
+  CHECK(pages > pagesNoMeaning);  // taller rows with meanings shown -> more pages
 
   // Hold Confirm goes back to the list with the chant as the cursor.
   event(X4_CONFIRM_HOLD);
@@ -98,9 +106,10 @@ int main(void) {
 
   // Save on exit, resume on the next init: chant, page and the meanings flag.
   event(X4_CONFIRM);  // reopen karaniya at page 0, meanings on
-  CHECK(reading && page == 0 && showMeaning);
+  CHECK(reading && page == 0);
   event(X4_CONFIRM);  // meanings off -> fewer, larger pages
   CHECK(!showMeaning);
+  RENDER();  // establishes the meanings-off pagination before navigating
   while (event(X4_RIGHT)) {
   }
   const int lastPage = page;
