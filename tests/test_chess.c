@@ -33,8 +33,10 @@ static long perft(Pos p, int depth) {
 }
 
 static int findPuzzle(const char* name) {
-  for (int i = 0; i < count; ++i)
+  for (int i = 0; i < count; ++i) {
+    ensureRow(i);  // the device loads this lazily; the test may as well look at it all
     if (strcmp(names[i], name) == 0) return i;
+  }
   return -1;
 }
 
@@ -125,6 +127,7 @@ int main(void) {
   int m1 = 0, m2 = 0, m3 = 0;
   for (int i = 0; i < count; ++i) {
     openPuzzle(i);
+    ensureRow(i);  // names[] is loaded lazily on the device; load it here too, for the messages below
     CHECK(solCount >= 1);
     for (int j = 0; j < solCount; ++j) {
       Move all[MAX_MOVES];
