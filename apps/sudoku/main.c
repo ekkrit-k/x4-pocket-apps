@@ -300,7 +300,9 @@ static void renderPuzzle(void) {
         x4_text(px + cell / 2, py + (cell - lh) / 2, num, font, style);
       }
       if (!solvedNow && conflicts[idx]) x4_frame(px + 2, py + 2, cell - 4, cell - 4, 2, X4_BLACK);
-      if (x == cx && y == cy && !solvedNow) x4_frame(px + 3, py + 3, cell - 6, cell - 6, 3, v ? X4_WHITE : X4_BLACK);
+      // Always black: cells are never filled dark, so a white cursor frame
+      // (right for a nonogram-style black-filled cell) would be invisible.
+      if (x == cx && y == cy && !solvedNow) x4_frame(px + 3, py + 3, cell - 6, cell - 6, 3, X4_BLACK);
     }
   for (int x = 0; x <= SIZE; ++x) x4_fill(gx + x * cell - (x % 3 == 0), gy, x % 3 == 0 ? 3 : 1, cell * SIZE, X4_BLACK);
   for (int y = 0; y <= SIZE; ++y) x4_fill(gx, gy + y * cell - (y % 3 == 0), gridW, y % 3 == 0 ? 3 : 1, X4_BLACK);
