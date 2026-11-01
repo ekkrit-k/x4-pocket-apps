@@ -1,9 +1,15 @@
 // Sudoku (classic 9x9) for the Pocket SDK. The list shows the puzzles in
 // puzzles.tsv; arrows move the board cursor (wrapping), Confirm cycles the
 // digit in the current cell 1..9..blank, and holding Confirm clears it.
-// Givens are drawn with a shaded background and cannot be edited. A cell
-// that repeats its digit in its row, column or 3x3 box gets a dark frame.
-// Confirm on a solved puzzle goes back to the list.
+// Givens are drawn bold and cannot be edited. A cell that repeats its digit
+// in its row, column or 3x3 box gets a dark frame. Confirm on a solved
+// puzzle goes back to the list.
+//
+// render() and event() each get a fixed gas budget on the device, so the
+// conflict scan (O(cells^2)) runs once per change in checkSolved(), caching
+// a per-cell flag that render() only reads; render() itself draws the grid
+// with a handful of x4_fill calls and one x4_text per cell (centered via
+// X4_CENTER, so no per-cell x4_textw measuring call).
 //
 // puzzles.tsv: name<TAB>81 chars, row-major, '0' for empty, '1'..'9' given.
 #include <string.h>
@@ -32,7 +38,8 @@ static int dirty;
 
 static int playing, sel, first;  // list: cursor and first visible row
 static int cx, cy, solvedNow;
-static uint8_t puzzle[CELLS];  // 0 = empty, else a fixed given
+static uint8_t puzzle[CELLS];     // 0 = empty, else a fixed given
+static uint8_t conflicts[CELLS];  // cached by checkSolved(); render() just reads it
 static uint8_t* const entries = prog.entries;
 
 static int th(void) { return x4_lang() == 1; }
@@ -118,11 +125,16 @@ static int conflict(int idx) {
   return 0;
 }
 
+// Refreshes the conflicts[] cache (O(cells^2), so call this once per change,
+// never from inside render's per-cell loop) and reports whether the board is
+// completely and correctly filled.
 static int checkSolved(void) {
+  int solved = 1;
   for (int i = 0; i < CELLS; ++i) {
-    if (!value(i) || conflict(i)) return 0;
+    conflicts[i] = (uint8_t)conflict(i);
+    if (!value(i) || conflicts[i]) solved = 0;
   }
-  return 1;
+  return solved;
 }
 
 static void openPuzzle(int i) {
@@ -135,7 +147,7 @@ static void openPuzzle(int i) {
   if (prog.current != i) memset(prog.entries, 0, sizeof(prog.entries));
   prog.current = (uint16_t)i;
   cx = cy = 0;
-  solvedNow = isSolved(i) && checkSolved();
+  solvedNow = checkSolved();  // also refreshes conflicts[] for the opened puzzle
   playing = 1;
 }
 
@@ -238,17 +250,19 @@ static void renderPuzzle(void) {
   const int gridW = cell * SIZE, gx = (pageW - gridW) / 2, gy = top;
   const int font = cell >= 36 ? X4_SANS18 : X4_UI12, lh = x4_lineh(font);
 
+  // One x4_text per cell (X4_CENTER centers it, so no per-cell x4_textw
+  // call), plus a frame for the cursor and for any cached conflict; no
+  // per-cell background fill. At most SIZE*SIZE+2 drawing calls here.
   char num[2] = {0, 0};
   for (int y = 0; y < SIZE; ++y)
     for (int x = 0; x < SIZE; ++x) {
       const int idx = y * SIZE + x, px = gx + x * cell, py = gy + y * cell, v = value(idx);
-      if (given(idx)) x4_fill(px + 1, py + 1, cell - 2, cell - 2, X4_LIGHT);
       if (v) {
         num[0] = (char)('0' + v);
-        const int style = given(idx) ? X4_BOLD : 0;
-        x4_text(px + (cell - x4_textw(num, font, style)) / 2, py + (cell - lh) / 2, num, font, style);
+        const int style = (given(idx) ? X4_BOLD : 0) | X4_CENTER;
+        x4_text(px + cell / 2, py + (cell - lh) / 2, num, font, style);
       }
-      if (!solvedNow && conflict(idx)) x4_frame(px + 2, py + 2, cell - 4, cell - 4, 2, X4_BLACK);
+      if (!solvedNow && conflicts[idx]) x4_frame(px + 2, py + 2, cell - 4, cell - 4, 2, X4_BLACK);
       if (x == cx && y == cy && !solvedNow) x4_frame(px + 3, py + 3, cell - 6, cell - 6, 3, v ? X4_WHITE : X4_BLACK);
     }
   for (int x = 0; x <= SIZE; ++x) x4_fill(gx + x * cell - (x % 3 == 0), gy, x % 3 == 0 ? 3 : 1, cell * SIZE, X4_BLACK);

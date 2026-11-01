@@ -112,6 +112,10 @@ int main(void) {
   CHECK(event(X4_CONFIRM) && playing);
   RENDER();
   CHECK(strncmp(stub_title, "Sudoku #", 8) == 0);
+  // render() must also stay cheap: a few long grid-line fills plus one
+  // x4_text per cell, no per-cell x4_textw (centered via X4_CENTER) and no
+  // per-cell conflict rescan (that only happens once, in checkSolved()).
+  CHECK(stub_draws > 0 && stub_draws < 400);
 
   // Cursor wraps.
   cx = cy = 0;
@@ -189,7 +193,13 @@ int main(void) {
   fillWith(solution);
   CHECK(checkSolved());
   entries[blankIdx] = entries[blankIdx] % 9 + 1;  // perturb one cell, if it's not a given
-  if (!given(blankIdx)) CHECK(!checkSolved());
+  if (!given(blankIdx)) {
+    CHECK(!checkSolved());
+    // A full-but-wrong board is render()'s heaviest case (every cell drawn,
+    // at least one conflict frame): still cheap.
+    RENDER();
+    CHECK(stub_draws > 0 && stub_draws < 400);
+  }
   fillWith(solution);
   cx = cy = 0;
   dirty = 0;
@@ -206,6 +216,7 @@ int main(void) {
   CHECK(solvedNow && isSolved(prog.current));
   RENDER();
   CHECK(stub_drew("You win!") && stub_refresh == X4_HALF);
+  CHECK(stub_draws > 0 && stub_draws < 400);
   CHECK(event(X4_LEFT) == 0);
   CHECK(event(X4_CONFIRM) && !playing);
   RENDER();
