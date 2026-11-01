@@ -96,13 +96,19 @@ int main(void) {
   // Every shipped puzzle: parses, 81 cells, exactly one solution.
   checkShippedPuzzles();
 
-  // The shipped set, through the app.
+  // The shipped set, through the app. init() must stay gas-cheap on a real
+  // device (crosspoint-x4 gives each call a fixed gas budget): it indexes
+  // rows via x4_rows (answered by the firmware's own scan, no app-side
+  // reads) and must not read, parse or solve every puzzle up front.
   stub_dir = "apps/sudoku";
   stub_save_len = -1;
+  stub_reads = 0;
   init();
-  CHECK(count >= 30 && names[0][0] != 0);
+  CHECK(count >= 30);
+  CHECK(stub_reads == 0);
   RENDER();
-  CHECK(strcmp(stub_title, "Sudoku") == 0 && stub_hint[0] != 0);
+  CHECK(strcmp(stub_title, "Sudoku") == 0 && stub_hint[0] != 0 && names[0][0] != 0);
+  CHECK(stub_reads > 0 && stub_reads < count);  // only the visible rows' names were fetched
   CHECK(event(X4_CONFIRM) && playing);
   RENDER();
   CHECK(strncmp(stub_title, "Sudoku #", 8) == 0);

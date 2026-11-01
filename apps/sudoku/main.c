@@ -26,6 +26,7 @@ _Static_assert(sizeof(prog) == 92, "manifest.json \"save\" must match");
 
 static uint32_t rowAt[MAX_PUZZLES];  // byte offset of each puzzle row
 static char names[MAX_PUZZLES][NAME_LEN];
+static uint8_t named[MAX_PUZZLES];  // names[i] fetched yet? (lazy: one x4_read each)
 static int count;
 static int dirty;
 
@@ -66,16 +67,24 @@ static char* readRow(int i, char* buf) {
   return tab + 1;
 }
 
+// The firmware scans the file for x4_rows, so indexing costs the app no gas;
+// names are fetched lazily (one x4_read per row, only for rows actually
+// shown) so init() stays cheap regardless of how many puzzles ship.
 static void indexPuzzles(void) {
-  static char row[MAX_LINE + 1];
   count = x4_rows(FILE_NAME, rowAt, MAX_PUZZLES);
   if (count < 0) count = 0;
-  for (int i = 0; i < count; ++i) {
-    names[i][0] = 0;
-    if (!readRow(i, row)) continue;
-    const size_t n = strlen(row);
-    if (n < NAME_LEN) memcpy(names[i], row, n + 1);
-  }
+  memset(named, 0, sizeof(named));
+}
+
+static void ensureName(int i) {
+  if (i < 0 || i >= count || named[i]) return;
+  named[i] = 1;
+  static char row[MAX_LINE + 1];
+  names[i][0] = 0;
+  // readRow cuts buf at the TAB, so row itself is left holding just the name.
+  if (!readRow(i, row)) return;
+  const size_t n = strlen(row);
+  if (n < NAME_LEN) memcpy(names[i], row, n + 1);
 }
 
 // False unless grid is exactly 81 digits.
@@ -203,6 +212,7 @@ static void renderList(void) {
     const int y = top + (i - first) * (rowH + gap), on = i == sel, done = isSolved(i);
     const int flags = on ? X4_INVERT : 0;
     if (on) x4_rfill(side, y, wd - 2 * side, rowH, 12, X4_BLACK);
+    ensureName(i);
     x4_text(side + 16, y + (rowH - lh) / 2, names[i][0] ? names[i] : "?", X4_UI12, flags);
     if (done) {
       const char* tick = t ? "เสร็จแล้ว" : "Solved";
@@ -215,6 +225,7 @@ static void renderList(void) {
 static void renderPuzzle(void) {
   const int t = th(), pageW = x4_width(), side = 16;
   char title[64];
+  if (solvedNow) ensureName(prog.current);
   if (solvedNow && names[prog.current][0]) {
     x4_title(names[prog.current]);
   } else {

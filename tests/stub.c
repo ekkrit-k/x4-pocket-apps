@@ -11,6 +11,7 @@ unsigned char stub_save[1024];
 int stub_save_len = -1, stub_saves = 0;
 x4_stats_t stub_stats;
 int stub_have_stats = 0, stub_have_dashboard = 0, stub_sync_ok = 0, stub_syncs = 0;
+int stub_reads = 0;
 char stub_title[64], stub_hint[64];
 int stub_images = 0, stub_image_x = -1, stub_image_flags = -1, stub_refresh = 0;
 int stub_failures = 0;
@@ -132,6 +133,7 @@ int x4_load(void* d, int cap) {
   return stub_save_len;
 }
 int x4_fsize(const char* path) {
+  ++stub_reads;
   FILE* f = openApp(path);
   if (!f) return -1;
   fseek(f, 0, SEEK_END);
@@ -140,6 +142,7 @@ int x4_fsize(const char* path) {
   return n;
 }
 int x4_read(const char* path, int off, void* out, int len) {
+  ++stub_reads;
   FILE* f = openApp(path);
   if (!f || off < 0 || len < 0) {
     if (f) fclose(f);
