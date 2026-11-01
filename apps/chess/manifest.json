@@ -1,0 +1,9 @@
+{
+  "sdk": 2,
+  "id": "chess",
+  "version": "1.0.0",
+  "entry": "app.wasm",
+  "name": { "en": "Chess puzzles", "th": "โจทย์หมากรุก" },
+  "memory": 32,
+  "save": 12
+}
