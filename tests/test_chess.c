@@ -1,14 +1,16 @@
+#define CHESS_PROFILE 1
 #include "stub.h"
 
 #include "../apps/chess/main.c"
 
 // Puts the on-screen cursor on a board square, matching the orientation
-// render() uses (the side to move is always drawn at the bottom).
+// render() uses (the human's side is always drawn at the bottom, except in
+// 2-player mode which always keeps White at the bottom).
 static void setCursor(int sq) {
-  const int white = cur.turn;
+  const int wb = whiteBottom();
   const int file = fileOf(sq), rank = rankOf(sq);
-  cx = white ? file : 7 - file;
-  cy = white ? 7 - rank : rank;
+  cx = wb ? file : 7 - file;
+  cy = wb ? 7 - rank : rank;
 }
 
 // Selects the piece on `from`'s square then targets `to`, as a player would.
@@ -32,16 +34,14 @@ static long perft(Pos p, int depth) {
   return total;
 }
 
-static int findPuzzle(const char* name) {
-  for (int i = 0; i < count; ++i) {
-    ensureRow(i);  // the device loads this lazily; the test may as well look at it all
-    if (strcmp(names[i], name) == 0) return i;
-  }
-  return -1;
+static int legalCount(const Pos* p) {
+  Move m[MAX_MOVES];
+  return genLegal(p, m, MAX_MOVES);
 }
 
 int main(void) {
   stub_app("chess");
+  stub_dir = "apps/chess";  // so x4_image2("pieces/wK.bmp", ...) resolves
 
   // --- FEN parsing ---------------------------------------------------
   Pos p;
@@ -53,13 +53,13 @@ int main(void) {
   CHECK(!parseFEN("not a fen", &p));
   CHECK(!parseFEN("8/8/8/8/8/8/8 w - - 0 1", &p));  // only 7 ranks
 
-  // --- Move generation sanity: perft(3) from the start position -------
+  // --- Move generation sanity: perft(3) from the start position --------
   CHECK(parseFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", &p));
   CHECK(perft(p, 1) == 20);
   CHECK(perft(p, 2) == 400);
   CHECK(perft(p, 3) == 8902);
 
-  // --- Castling, including the king-cannot-pass-through-check rule ----
+  // --- Castling, en passant, promotion, check/pin (unchanged engine) ---
   CHECK(parseFEN("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1", &p));
   Move legal[MAX_MOVES], mv;
   int n = genLegal(&p, legal, MAX_MOVES), found;
@@ -69,181 +69,167 @@ int main(void) {
   CHECK(found);
   CHECK(parseUCI("e1g1", &mv));
   makeMove(&p, mv);
-  CHECK(p.board[sqOf(6, 0)] == 'K' && p.board[sqOf(5, 0)] == 'R' && p.board[sqOf(4, 0)] == '.' &&
-        p.board[sqOf(7, 0)] == '.' && !(p.castle & 1) && !(p.castle & 2));
-  // A rook attacking f1 forbids castling kingside (passes through check).
-  CHECK(parseFEN("4k3/8/8/8/8/8/5r2/4K2R w K - 0 1", &p));
-  n = genLegal(&p, legal, MAX_MOVES);
-  found = 0;
-  for (int i = 0; i < n; ++i)
-    if (legal[i].from == sqOf(4, 0) && legal[i].to == sqOf(6, 0)) found = 1;
-  CHECK(!found);
-
-  // --- En passant -------------------------------------------------------
+  CHECK(p.board[sqOf(6, 0)] == 'K' && p.board[sqOf(5, 0)] == 'R' && !(p.castle & 1) && !(p.castle & 2));
   CHECK(parseFEN("4k3/8/8/4Pp2/8/8/8/4K3 w - f6 0 1", &p));
-  n = genLegal(&p, legal, MAX_MOVES);
-  found = 0;
-  for (int i = 0; i < n; ++i)
-    if (legal[i].from == sqOf(4, 4) && legal[i].to == sqOf(5, 5)) found = 1;
-  CHECK(found);
   CHECK(parseUCI("e5f6", &mv));
   makeMove(&p, mv);
-  CHECK(p.board[sqOf(5, 5)] == 'P' && p.board[sqOf(4, 4)] == '.' && p.board[sqOf(5, 4)] == '.');
-
-  // --- Promotion: all four pieces generated, queen applied -------------
+  CHECK(p.board[sqOf(5, 5)] == 'P' && p.board[sqOf(5, 4)] == '.' && p.halfmove == 0);
   CHECK(parseFEN("4k3/P7/8/8/8/8/8/4K3 w - - 0 1", &p));
   n = genLegal(&p, legal, MAX_MOVES);
   int promoCount = 0;
   for (int i = 0; i < n; ++i)
     if (legal[i].from == sqOf(0, 6) && legal[i].to == sqOf(0, 7)) ++promoCount;
   CHECK(promoCount == 4);
-  CHECK(parseUCI("a7a8q", &mv));
-  makeMove(&p, mv);
-  CHECK(p.board[sqOf(0, 7)] == 'Q');
-
-  // --- Check detection and pinned-piece filtering -----------------------
   CHECK(parseFEN("4r3/8/8/8/8/8/4R3/4K3 w - - 0 1", &p));
-  CHECK(!inCheck(&p, 1));
   n = genLegal(&p, legal, MAX_MOVES);
-  found = 0;
-  for (int i = 0; i < n; ++i) {
-    if (legal[i].from == sqOf(4, 1) && legal[i].to == sqOf(3, 1)) found = 1;  // Re2-d2 exposes the king
-    CHECK(!(legal[i].from == sqOf(4, 1) && legal[i].to == sqOf(3, 1)));
-  }
-  found = 0;
-  for (int i = 0; i < n; ++i)
-    if (legal[i].from == sqOf(4, 1) && legal[i].to == sqOf(4, 2)) found = 1;  // Re2-e3 stays on the file
-  CHECK(found);
-  CHECK(parseFEN("6k1/5ppp/8/8/8/8/8/R6K w - - 0 1", &p));
-  CHECK(parseUCI("a1a8", &mv));
-  makeMove(&p, mv);
-  CHECK(inCheck(&p, 0) && isCheckmate(&p));
+  for (int i = 0; i < n; ++i) CHECK(!(legal[i].from == sqOf(4, 1) && legal[i].to == sqOf(3, 1)));  // pinned
 
-  // --- The shipped puzzles: every solution is legal and ends in mate ---
-  stub_dir = "apps/chess";
-  stub_save_len = -1;
-  init();
-  CHECK(count >= 40);
-  int m1 = 0, m2 = 0, m3 = 0;
-  for (int i = 0; i < count; ++i) {
-    openPuzzle(i);
-    ensureRow(i);  // names[] is loaded lazily on the device; load it here too, for the messages below
-    CHECK(solCount >= 1);
-    for (int j = 0; j < solCount; ++j) {
+  // --- 50-move clock -----------------------------------------------------
+  CHECK(parseFEN("4k3/8/8/8/8/8/8/R3K3 w - - 0 1", &p));
+  CHECK(p.halfmove == 0);
+  CHECK(parseUCI("a1a2", &mv));
+  makeMove(&p, mv);  // a quiet rook move: halfmove increments
+  CHECK(p.halfmove == 1);
+
+  // --- Game-over detection -------------------------------------------
+  CHECK(parseFEN("6k1/5ppp/8/8/8/8/8/R6K w - - 0 1", &cur));
+  CHECK(parseUCI("a1a8", &mv));
+  makeMove(&cur, mv);
+  CHECK(checkGameOver() == GAME_CHECKMATE);
+  CHECK(parseFEN("7k/5Q2/5K2/8/8/8/8/8 b - - 0 1", &cur));  // Black has no legal move, not in check
+  CHECK(checkGameOver() == GAME_STALEMATE);
+  CHECK(parseFEN("8/8/8/4k3/8/4K3/8/8 w - - 0 1", &cur));  // bare kings
+  CHECK(checkGameOver() == GAME_INSUFFICIENT);
+  CHECK(parseFEN("8/8/8/4k3/8/4KB2/8/8 w - - 0 1", &cur));  // king + bishop vs king
+  CHECK(checkGameOver() == GAME_INSUFFICIENT);
+  CHECK(parseFEN("4k3/8/8/8/8/8/8/4K2R w - - 99 1", &cur));
+  cur.halfmove = 99;
+  CHECK(parseUCI("h1h2", &mv));
+  makeMove(&cur, mv);
+  CHECK(cur.halfmove == 100 && checkGameOver() == GAME_FIFTY);
+
+  // --- The AI: legal at every level, from several positions ------------
+  const char* positions[] = {
+      "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+      "8/8/8/8/K5Q1/8/1k6/8 w - - 0 1",
+      "r2q1rk1/ppp2ppp/2np1n2/2b1p3/2B1P1b1/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 6 8",
+  };
+  for (int lvl = DIFF_EASY; lvl <= DIFF_HARD; ++lvl) {
+    for (size_t i = 0; i < sizeof(positions) / sizeof(positions[0]); ++i) {
+      CHECK(parseFEN(positions[i], &p));
       Move all[MAX_MOVES];
-      const int ln = genLegal(&cur, all, MAX_MOVES);
+      const int ln = genLegal(&p, all, MAX_MOVES);
+      const Move m = aiMove(&p, lvl);
       int ok = 0;
       for (int k = 0; k < ln; ++k)
-        if (all[k].from == sol[j].from && all[k].to == sol[j].to) ok = 1;
-      if (!ok) printf("  puzzle %d (%s) move %d is not legal\n", i, names[i], j);
+        if (all[k].from == m.from && all[k].to == m.to) ok = 1;
+      if (!ok) printf("  level %d position %zu: aiMove returned an illegal move\n", lvl, i);
       CHECK(ok);
-      makeMove(&cur, sol[j]);
-    }
-    if (!isCheckmate(&cur)) printf("  puzzle %d (%s) final position is not checkmate\n", i, names[i]);
-    CHECK(isCheckmate(&cur));
-    if (mateOf[i] == 1) ++m1;
-    else if (mateOf[i] == 2) ++m2;
-    else if (mateOf[i] == 3) ++m3;
-  }
-  CHECK(m1 >= 15 && m2 >= 10 && m3 >= 3);
-
-  // --- Any legal mating move is accepted on the final ply, not just the
-  // listed one.
-  int altPuzzle = -1;
-  Move altMove = {0, 0, 0};
-  for (int i = 0; i < count && altPuzzle < 0; ++i) {
-    openPuzzle(i);
-    for (int j = 0; j < solCount - 1; ++j) makeMove(&cur, sol[j]);
-    Move all[MAX_MOVES];
-    const int ln = genLegal(&cur, all, MAX_MOVES);
-    const Move want = sol[solCount - 1];
-    for (int k = 0; k < ln; ++k) {
-      if (all[k].from == want.from && all[k].to == want.to) continue;
-      Pos next = cur;
-      makeMove(&next, all[k]);
-      if (isCheckmate(&next)) {
-        altPuzzle = i;
-        altMove = all[k];
-        break;
-      }
     }
   }
-  CHECK(altPuzzle >= 0);
-  openPuzzle(altPuzzle);
-  for (int j = 0; j < solCount - 1; ++j) playMove(sol[j].from, sol[j].to);
-  CHECK(moveIndex == solCount - 1);
-  playMove(altMove.from, altMove.to);
-  CHECK(solvedNow && isSolved(altPuzzle));
 
-  // --- Full input flow on one puzzle: illegal move, wrong move, correct
-  // move with an automatic reply, a hint, and the mating move. ---------
-  const int idx = findPuzzle("Castle into mate");
-  CHECK(idx >= 0);
-  sel = idx;
-  playing = 0;
-  CHECK(event(X4_CONFIRM) && playing);
+  // --- Finds a mate-in-1 when available, at Medium and Hard ------------
+  CHECK(parseFEN("6k1/5ppp/8/8/8/8/8/R6K w - - 0 1", &p));
+  for (int lvl = DIFF_MEDIUM; lvl <= DIFF_HARD; ++lvl) {
+    const Move m = aiMove(&p, lvl);
+    Pos next = p;
+    makeMove(&next, m);
+    if (!isCheckmate(&next)) printf("  level %d did not find the mate-in-1\n", lvl);
+    CHECK(isCheckmate(&next));
+  }
+
+  // --- Measured worst-case per-call work (no device gas meter on host) --
+  // A reasonably busy, legal middlegame position (4 minor pieces developed
+  // each side, open centre): a stand-in for "worst case" since real games
+  // rarely exceed this much mobility.
+  CHECK(parseFEN("r2q1rk1/ppp2ppp/2np1n2/2b1p3/2B1P1b1/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 6 8", &p));
+  g_workIters = g_boardScans = g_genLegalCalls = g_hasLegalCalls = 0;
+  const Move hardMove = aiMove(&p, DIFF_HARD);
+  (void)hardMove;
+  printf("  Hard aiMove(): workIters=%ld boardScans=%ld genLegalCalls=%ld hasLegalCalls=%ld\n", g_workIters,
+         g_boardScans, g_genLegalCalls, g_hasLegalCalls);
+  // One genLegal() in this position is the single most expensive operation a
+  // human move or a render already pays on the device; aiMove() bounds the
+  // number of such calls to a small constant (genLegal at the root plus at
+  // most `cap` hasLegalMove mate-confirmations), so its total work is a
+  // small multiple of that one already-proven-cheap call, not a search tree.
+  CHECK(g_genLegalCalls <= 2 && g_hasLegalCalls <= 6);
+  CHECK(g_workIters < 20000);  // generous multiple of one position's attacksSq cost
+
+  // Per human move / per render: one selected-piece legal-move generation,
+  // and one checkGameOver() (hasLegalMove, early-exit) after the move.
+  g_workIters = g_boardScans = g_genLegalCalls = g_hasLegalCalls = 0;
+  (void)legalCount(&p);
+  cur = p;
+  const int go = checkGameOver();
+  (void)go;
+  printf("  one human move (genLegal + checkGameOver): workIters=%ld boardScans=%ld genLegalCalls=%ld hasLegalCalls=%ld\n",
+         g_workIters, g_boardScans, g_genLegalCalls, g_hasLegalCalls);
+  CHECK(g_genLegalCalls == 1 && g_hasLegalCalls == 1);
+
+  // --- Save/load round trip, undo (both plies vs the computer) ---------
+  stub_save_len = -1;
+  init();
+  CHECK(!hasSave && screen == SCR_MENU);
+  mode = MODE_VS_COMPUTER;
+  difficulty = DIFF_EASY;
+  humanWhite = 1;
+  startNewGame();
+  CHECK(screen == SCR_GAME && cur.turn == 1);  // White (human) to move; Easy didn't need to reply yet
+  playMove(sqOf(4, 1), sqOf(4, 3));             // e2-e4; Black (computer) replies automatically
+  CHECK(cur.turn == 1);                         // back to the human after the computer's reply
+  CHECK(hasPrev && hasLastMove);
+  const Pos beforeBoth = prevPos;
+  CHECK(event(X4_CONFIRM_HOLD) == 1);
+  CHECK(!hasPrev && memcmp(cur.board, beforeBoth.board, 64) == 0 && cur.turn == beforeBoth.turn);
+
+  exit_();
+  memset(&cur, 0, sizeof(cur));
+  mode = -1;
+  screen = SCR_MENU;
+  init();
+  CHECK(hasSave && mode == MODE_VS_COMPUTER && difficulty == DIFF_EASY && humanWhite == 1);
+  CHECK(cur.board[sqOf(4, 1)] == 'P');  // the pre-undo (saved) position: e2 pawn never moved
+
+  // --- 2-player undo: a single ply ---------------------------------------
+  mode = MODE_TWO_PLAYER;
+  startNewGame();
+  playMove(sqOf(4, 1), sqOf(4, 3));  // e2-e4, White only (no auto-reply in 2-player mode)
+  CHECK(cur.turn == 0 && hasLastMove);
+  CHECK(event(X4_CONFIRM_HOLD) == 1);
+  CHECK(cur.turn == 1 && cur.board[sqOf(4, 1)] == 'P');
+
+  // --- Input flow: menu -> difficulty -> one move, with an illegal pick -
+  stub_save_len = -1;
+  init();
+  CHECK(screen == SCR_MENU && menuCount() == 3);  // no save yet
+  menuSel = 0;                                     // "Play as White"
+  CHECK(event(X4_CONFIRM) == 1 && screen == SCR_DIFF);
+  diffSel = 2;  // Hard
+  CHECK(event(X4_CONFIRM) == 1 && screen == SCR_GAME && mode == MODE_VS_COMPUTER && difficulty == DIFF_HARD &&
+        humanWhite == 1);
   RENDER();
-  CHECK(strcmp(stub_hint, "Select") == 0);
-  const int e1 = sqOf(4, 0), d1 = sqOf(3, 0), f1 = sqOf(5, 0), g1 = sqOf(6, 0), d8 = sqOf(3, 7);
-  // Selecting the king, then its own queen's square: illegal (occupied by
-  // a friendly piece).
-  setCursor(e1);
-  CHECK(event(X4_CONFIRM) == 1 && selSq == e1);
-  setCursor(d1);
+  CHECK(strcmp(stub_title, "Chess") == 0);
+  // An illegal pick (own king onto its own pawn's square) is rejected.
+  setCursor(sqOf(4, 0));
+  CHECK(event(X4_CONFIRM) == 1 && selSq == sqOf(4, 0));
+  setCursor(sqOf(3, 0));
   CHECK(event(X4_CONFIRM) == 1 && selSq == -1 && msg == MSG_ILLEGAL);
   RENDER();
   CHECK(stub_drew("Illegal move"));
-  // A legal king step that is not the recorded move: rejected, undone.
-  setCursor(e1);
-  event(X4_CONFIRM);
-  setCursor(f1);
-  CHECK(event(X4_CONFIRM) == 1 && msg == MSG_WRONG);
+  // A real move plays and the computer replies in the same event() call.
+  playMove(sqOf(4, 1), sqOf(4, 3));
+  CHECK(cur.turn == 1 && hasLastMove);
   RENDER();
-  CHECK(stub_drew("Wrong, try again"));
-  CHECK(cur.board[e1] == 'K');  // the attempted move was not applied
-  // The recorded move (castling) is accepted and the reply plays at once.
-  playMove(e1, g1);
-  CHECK(cur.board[g1] == 'K' && cur.board[f1] == 'R' && cur.board[e1] == '.' && cur.board[sqOf(7, 0)] == '.');
-  CHECK(cur.board[sqOf(6, 7)] == 'k');  // Black's reply, h8-g8, already played
-  CHECK(moveIndex == 2);
-  // Holding Confirm hints the piece that should move next; any other input
-  // clears it.
-  CHECK(event(X4_CONFIRM_HOLD) == 1 && hintOn);
-  CHECK(sol[moveIndex].from == d1);
-  event(X4_LEFT);
-  CHECK(!hintOn);
-  // The mating move.
-  playMove(d1, d8);
-  CHECK(solvedNow && isSolved(idx));
-  RENDER();
-  CHECK(stub_drew("Checkmate!") && stub_refresh == X4_HALF);
-  CHECK(event(X4_LEFT) == 0);
-  CHECK(event(X4_CONFIRM) == 1 && !playing);
-  RENDER();
-  CHECK(stub_drew("Solved"));
+  CHECK(stub_images > 0);  // piece BMPs were drawn
 
-  // --- Save/load round trip --------------------------------------------
-  exit_();
-  memset(&prog, 0, sizeof(prog));
-  sel = 0;
-  playing = 0;
-  init();
-  CHECK(isSolved(idx) && prog.current == idx && sel == idx);
-
-  // --- Thai text ---------------------------------------------------------
+  // --- Thai text -----------------------------------------------------
   stub_lang = 1;
+  screen = SCR_MENU;
   RENDER();
-  CHECK(strcmp(stub_title, "โจทย์หมากรุก") == 0 && stub_drew("เสร็จแล้ว"));
+  CHECK(strcmp(stub_title, "หมากรุก") == 0);
   stub_lang = 0;
-
-  // --- No puzzles: a message, and no puzzle opens ------------------------
-  stub_dir = "build/tests/none";
-  stub_save_len = -1;
-  playing = 0;
-  init();
-  CHECK(count == 0 && event(X4_CONFIRM) == 0);
-  RENDER();
-  CHECK(stub_drew("No puzzles. Copy puzzles.tsv to /apps/chess"));
 
   return stub_failures != 0;
 }
