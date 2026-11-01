@@ -1,0 +1,9 @@
+{
+  "sdk": 2,
+  "id": "wisdom",
+  "version": "1.0.0",
+  "entry": "app.wasm",
+  "name": { "en": "Quotes", "th": "คำคม" },
+  "memory": 16,
+  "save": 4
+}

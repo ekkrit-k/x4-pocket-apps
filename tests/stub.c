@@ -11,6 +11,8 @@ unsigned char stub_save[1024];
 int stub_save_len = -1, stub_saves = 0;
 x4_stats_t stub_stats;
 int stub_have_stats = 0, stub_have_dashboard = 0, stub_sync_ok = 0, stub_syncs = 0;
+int stub_reads = 0;
+int stub_draws = 0;
 char stub_title[64], stub_hint[64];
 int stub_images = 0, stub_image_x = -1, stub_image_flags = -1, stub_refresh = 0;
 int stub_failures = 0;
@@ -47,6 +49,7 @@ void stub_begin_render(void) {
   stub_image_flags = -1;
   stub_refresh = X4_FAST;
   stub_title[0] = stub_hint[0] = 0;
+  stub_draws = 0;
 }
 
 int stub_drew(const char* text) {
@@ -84,12 +87,16 @@ static FILE* openApp(const char* rel) {
   return fopen(path, "rb");
 }
 
-void x4_fill(int x, int y, int w, int h, int c) {}
-void x4_rfill(int x, int y, int w, int h, int r, int c) {}
-void x4_frame(int x, int y, int w, int h, int t, int c) {}
-void x4_line(int a, int b, int c, int d, int w, int col) {}
-void x4_text(int x, int y, const char* s, int f, int fl) { note(s); }
+void x4_fill(int x, int y, int w, int h, int c) { ++stub_draws; }
+void x4_rfill(int x, int y, int w, int h, int r, int c) { ++stub_draws; }
+void x4_frame(int x, int y, int w, int h, int t, int c) { ++stub_draws; }
+void x4_line(int a, int b, int c, int d, int w, int col) { ++stub_draws; }
+void x4_text(int x, int y, const char* s, int f, int fl) {
+  ++stub_draws;
+  note(s);
+}
 int x4_textbox(int x, int y, int w, int maxLines, const char* s, int f, int fl) {
+  ++stub_draws;
   note(s);
   if (!s || !*s || maxLines <= 0) return 0;
   int lines = 1;
@@ -97,6 +104,7 @@ int x4_textbox(int x, int y, int w, int maxLines, const char* s, int f, int fl) 
   return lines < maxLines ? lines : maxLines;
 }
 int x4_image(const char* path, int x, int y, int mw, int mh) {
+  ++stub_draws;
   FILE* f = openApp(path);
   if (!f) return 0;
   fclose(f);
@@ -132,6 +140,7 @@ int x4_load(void* d, int cap) {
   return stub_save_len;
 }
 int x4_fsize(const char* path) {
+  ++stub_reads;
   FILE* f = openApp(path);
   if (!f) return -1;
   fseek(f, 0, SEEK_END);
@@ -140,6 +149,7 @@ int x4_fsize(const char* path) {
   return n;
 }
 int x4_read(const char* path, int off, void* out, int len) {
+  ++stub_reads;
   FILE* f = openApp(path);
   if (!f || off < 0 || len < 0) {
     if (f) fclose(f);

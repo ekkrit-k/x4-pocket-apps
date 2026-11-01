@@ -1,0 +1,9 @@
+{
+  "sdk": 2,
+  "id": "bible",
+  "version": "1.0.0",
+  "entry": "app.wasm",
+  "name": { "en": "Bible verses", "th": "ไบเบิล" },
+  "memory": 16,
+  "save": 4
+}

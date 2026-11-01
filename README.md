@@ -27,6 +27,12 @@
 | Flashcards (แฟลชการ์ด) | v2 | Confirm พลิก · ลูกศร เลื่อนการ์ด · กดค้าง กลับรายการชุด |
 | Reading stats (สถิติการอ่าน) | v2 | Confirm โหลดใหม่ |
 | Dashboard (แดชบอร์ด) | v2 | Confirm ต่อ Wi-Fi แล้วโหลดแดชบอร์ดใหม่ |
+| Sudoku (ซูโดกุ) | v2 | ลูกศร เลื่อนช่อง · Confirm วนเลข 1–9 · กดค้าง ลบ |
+| Solitaire (โซลิแทร์) | v1 | ซ้าย/ขวา เลือกกอง · ขึ้น/ลง จำนวนไพ่ที่หยิบ · Confirm หยิบ/วาง/จั่ว · กดค้าง ส่งขึ้นกองเรียง |
+| Chess (หมากรุก) | v2 | เล่นกับเครื่อง (ง่าย/กลาง/ยาก) หรือสองคน · ลูกศร เลื่อนช่อง · Confirm เลือก/เดิน · กดค้าง ย้อนตา |
+| Blackjack (แบล็กแจ็ก) | v1 | ซ้าย/ขวา เดิมพัน · Confirm แจกไพ่/จั่ว · ขวา หยุด · ขึ้น เพิ่มเท่าตัว |
+| Chanting (บทสวดมนต์) | v2 | ลูกศร เปลี่ยนหน้า · Confirm ซ่อน/แสดงคำแปล · กดค้าง กลับรายการบท |
+| Quotes (คำคม) · Dhamma (ธรรมะ) · Bible verses (ไบเบิล) | v2 | สุ่มข้อความเมื่อเปิด · ซ้าย/ขวา ก่อนหน้า/ถัดไป · Confirm ไทย/อังกฤษ · กดค้าง สุ่มใหม่ |
 
 ปุ่ม Back ออกจากแอปเสมอ แอปที่ใช้ SDK v2 ต้องใช้เฟิร์มแวร์ที่มี SDK v2
 
@@ -63,6 +69,9 @@ Apps for the Xteink X4 running the crosspoint-x4 firmware (Pocket SDK). Each app
 (a zip): unzip it into `/apps/` on the SD card and open it from Home → Apps. An app whose id matches a
 built-in one replaces it in the list. 2048 and Minesweeper use SDK v1; Nonogram, Tarot, Flashcards, Reading stats and
 Dashboard need SDK v2 (TSV row index, directory listing, reading stats, the dashboard image and Wi-Fi sync).
+Also: Sudoku, Solitaire, Chess (vs the computer at three levels, or two players; real piece images), Blackjack,
+Chanting (Thai Buddhist chants with meanings) and three quote apps that open on a random entry: Quotes, Dhamma and
+Bible verses (KJV English; the Thai renderings and the Dhamma texts are original translations).
 Back always leaves an app; holding Confirm returns to an app's own list where it has one.
 Each app's hub icon is `apps/<id>/icon.bmp` (32x32, 1-bit, from `scripts/make_icons.py`). The tarot pack
 ships the 78 Rider-Waite-Smith 1909 scans from Wikimedia Commons (public domain), converted by

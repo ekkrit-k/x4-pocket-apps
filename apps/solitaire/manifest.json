@@ -1,0 +1,9 @@
+{
+  "sdk": 1,
+  "id": "solitaire",
+  "version": "1.0.0",
+  "entry": "app.wasm",
+  "name": { "en": "Solitaire", "th": "โซลิแทร์" },
+  "memory": 16,
+  "save": 110
+}

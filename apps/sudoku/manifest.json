@@ -1,0 +1,9 @@
+{
+  "sdk": 2,
+  "id": "sudoku",
+  "version": "1.0.0",
+  "entry": "app.wasm",
+  "name": { "en": "Sudoku", "th": "ซูโดกุ" },
+  "memory": 16,
+  "save": 92
+}

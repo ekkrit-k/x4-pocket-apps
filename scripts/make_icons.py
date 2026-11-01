@@ -109,8 +109,102 @@ def dashboard():  # a gauge: solid half-disc, a knocked-out needle and hub
     return finish(im)
 
 
-ICONS = {"2048": g2048, "minesweeper": minesweeper, "nonogram": nonogram, "tarot": tarot,
-         "flashcards": flashcards, "stats": stats, "dashboard": dashboard}
+def sudoku():  # a 9x9 grid, heavier lines every three cells, a few solved cells filled solid
+    im, d, u = canvas()
+    x0, n, cell = 3, 9, 42 / 9
+    for i in range(n + 1):
+        w = 3 if i % 3 == 0 else 1
+        x = (x0 + i * cell) * u
+        d.line([(x, x0 * u), (x, (x0 + 42) * u)], fill=255, width=int(w * u))
+        d.line([(x0 * u, x), ((x0 + 42) * u, x)], fill=255, width=int(w * u))
+    for r, c in ((0, 0), (1, 4), (2, 7), (4, 2), (4, 6), (6, 1), (7, 4), (8, 8)):
+        bx, by = (x0 + c * cell) * u, (x0 + r * cell) * u
+        d.rectangle([bx + 1.5 * u, by + 1.5 * u, bx + cell * u - 1.5 * u, by + cell * u - 1.5 * u], fill=255)
+    return finish(im)
+
+
+def solitaire():  # a solid card with a knocked-out spade pip, fanned behind a second card
+    im, d, u = canvas()
+    d.rounded_rectangle([2 * u, 10 * u, 26 * u, 44 * u], 3 * u, fill=255)
+    d.rounded_rectangle([18 * u, 4 * u, 46 * u, 38 * u], 3 * u, fill=255)
+    cx, cy = 32 * u, 18 * u
+    d.polygon([(cx, cy - 7 * u), (cx - 6 * u, cy + 3 * u), (cx + 6 * u, cy + 3 * u)], fill=0)
+    d.ellipse([cx - 6 * u, cy - 2 * u, cx, cy + 4 * u], fill=0)
+    d.ellipse([cx, cy - 2 * u, cx + 6 * u, cy + 4 * u], fill=0)
+    d.rectangle([cx - 1 * u, cy + 2 * u, cx + 1 * u, cy + 8 * u], fill=0)
+    return finish(im)
+
+
+def chess():  # a knight silhouette (head, mane notch, ear) on a solid base, eye knocked out
+    im, d, u = canvas()
+    pts = [
+        (30 * u, 44 * u), (14 * u, 44 * u), (14 * u, 37 * u), (18 * u, 33 * u), (15 * u, 27 * u),
+        (18 * u, 19 * u), (23 * u, 12 * u), (30 * u, 9 * u), (37 * u, 13 * u), (31 * u, 16 * u),
+        (35 * u, 20 * u), (30 * u, 23 * u), (34 * u, 28 * u), (29 * u, 31 * u), (32 * u, 36 * u),
+        (30 * u, 40 * u),
+    ]
+    d.polygon(pts, fill=255)
+    d.ellipse([25 * u, 18 * u, 29 * u, 22 * u], fill=0)
+    return finish(im)
+
+
+def chanting():  # a lotus: three solid petals knocked out with vein lines, on a base line
+    im, d, u = canvas()
+    cx, baseY = 24 * u, 34 * u
+    for dx, h, w in ((0, 30 * u, 11 * u), (-13 * u, 24 * u, 10 * u), (13 * u, 24 * u, 10 * u)):
+        d.ellipse([cx + dx - w, baseY - h, cx + dx + w, baseY], fill=255)
+        d.line([(cx + dx, baseY - h + 3 * u), (cx + dx, baseY - 3 * u)], fill=0, width=int(1.5 * u))
+    d.rounded_rectangle([5 * u, baseY, 43 * u, baseY + 5 * u], 2 * u, fill=255)
+    return finish(im)
+
+
+def blackjack():  # a playing card with a diamond pip, like a real card's face
+    im, d, u = canvas()
+    d.rounded_rectangle([9 * u, 2 * u, 39 * u, 46 * u], 4 * u, fill=255)
+    cx, cy = 24 * u, 24 * u
+    d.polygon([(cx, cy - 13 * u), (cx + 9 * u, cy), (cx, cy + 13 * u), (cx - 9 * u, cy)], fill=0)
+    d.polygon([(13 * u, 7 * u), (15.5 * u, 10 * u), (13 * u, 13 * u), (10.5 * u, 10 * u)], fill=0)
+    d.polygon([(35 * u, 35 * u), (37.5 * u, 38 * u), (35 * u, 41 * u), (32.5 * u, 38 * u)], fill=0)
+    return finish(im)
+
+
+def wisdom():  # a speech bubble with two knocked-out quotation marks
+    im, d, u = canvas()
+    d.rounded_rectangle([4 * u, 4 * u, 44 * u, 34 * u], 8 * u, fill=255)
+    d.polygon([(14 * u, 33 * u), (22 * u, 33 * u), (12 * u, 44 * u)], fill=255)
+    for cx in (17 * u, 29 * u):
+        d.rounded_rectangle([cx - 4 * u, 12 * u, cx + 2 * u, 20 * u], 2 * u, fill=0)
+        d.polygon([(cx - 4 * u, 20 * u), (cx - 7 * u, 26 * u), (cx - 1 * u, 20 * u)], fill=0)
+    return finish(im)
+
+
+def dhamma():  # a dharma wheel: a solid ring with eight spokes to a knocked-out hub
+    im, d, u = canvas()
+    c = 24 * u
+    d.ellipse([c - 20 * u, c - 20 * u, c + 20 * u, c + 20 * u], fill=255)
+    d.ellipse([c - 14 * u, c - 14 * u, c + 14 * u, c + 14 * u], fill=0)
+    for i in range(8):
+        a = i * math.pi / 4
+        dx, dy = 15 * u * math.cos(a), 15 * u * math.sin(a)
+        d.line([(c - dx, c - dy), (c + dx, c + dy)], fill=255, width=int(3 * u))
+    d.ellipse([c - 5 * u, c - 5 * u, c + 5 * u, c + 5 * u], fill=255)
+    return finish(im)
+
+
+def bible():  # an open book with a knocked-out spine and a cross on the right page
+    im, d, u = canvas()
+    d.polygon([(4 * u, 10 * u), (24 * u, 4 * u), (44 * u, 10 * u), (44 * u, 42 * u), (24 * u, 36 * u),
+               (4 * u, 42 * u)], fill=255)
+    d.line([(24 * u, 4 * u), (24 * u, 36 * u)], fill=0, width=int(2 * u))
+    cx, cy = 33 * u, 22 * u
+    d.rectangle([cx - 2 * u, cy - 9 * u, cx + 2 * u, cy + 9 * u], fill=0)
+    d.rectangle([cx - 7 * u, cy - 3 * u, cx + 7 * u, cy + 3 * u], fill=0)
+    return finish(im)
+
+
+ICONS = {"2048": g2048, "minesweeper": minesweeper, "nonogram": nonogram, "tarot": tarot, "flashcards": flashcards,
+         "stats": stats, "dashboard": dashboard, "sudoku": sudoku, "solitaire": solitaire, "chess": chess,
+         "chanting": chanting, "blackjack": blackjack, "wisdom": wisdom, "dhamma": dhamma, "bible": bible}
 
 if __name__ == "__main__":
     for app, draw in ICONS.items():

@@ -22,6 +22,16 @@ extern int stub_saves;     // x4_save calls
 // x4_stats / x4_dashboard / x4_sync
 extern x4_stats_t stub_stats;
 extern int stub_have_stats, stub_have_dashboard, stub_sync_ok, stub_syncs;
+// x4_read / x4_fsize calls since the last reset (crude proxy for device gas:
+// each costs a real host call on the firmware, unlike x4_rows which the
+// firmware answers from its own scan). Apps should keep init() and each
+// event()/render() to a handful.
+extern int stub_reads;
+// Drawing calls (x4_fill, x4_rfill, x4_frame, x4_line, x4_text, x4_textbox,
+// x4_image, x4_image2) since stub_begin_render(): another proxy for device
+// gas, since each is a host call charged against render()'s own budget.
+// A render() should stay well under a few hundred regardless of grid size.
+extern int stub_draws;
 // What the last render did.
 extern char stub_title[64], stub_hint[64];
 extern int stub_images, stub_image_x, stub_image_flags, stub_refresh;
