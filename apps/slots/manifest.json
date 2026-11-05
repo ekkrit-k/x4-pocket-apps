@@ -1,0 +1,9 @@
+{
+  "sdk": 1,
+  "id": "slots",
+  "version": "1.0.0",
+  "entry": "app.wasm",
+  "name": { "en": "Slot Machine", "th": "สล็อตแมชชีน" },
+  "memory": 16,
+  "save": 12
+}
