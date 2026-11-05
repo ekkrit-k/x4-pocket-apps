@@ -258,10 +258,37 @@ def freecell():  # four free cells (solid) above two overlapping cascade cards
     return finish(im)
 
 
+def wordsearch():  # a magnifying glass; two knocked-out-then-refilled specks stand for found letters
+    im, d, u = canvas()
+    c = 20 * u
+    d.ellipse([c - 16 * u, c - 16 * u, c + 16 * u, c + 16 * u], fill=255)
+    d.ellipse([c - 10 * u, c - 10 * u, c + 10 * u, c + 10 * u], fill=0)
+    for dx, dy in ((-5, -3), (4, 4)):
+        d.rectangle([c + dx * u - 2 * u, c + dy * u - 2 * u, c + dx * u + 2 * u, c + dy * u + 2 * u], fill=255)
+    ang = math.pi / 4
+    d.line([(c + 11 * u * math.cos(ang), c + 11 * u * math.sin(ang)),
+            (c + 27 * u * math.cos(ang), c + 27 * u * math.sin(ang))], fill=255, width=int(7 * u))
+    return finish(im)
+
+
+def hangman():  # a gallows (base, pole, beam, rope) and a hanging figure: a ring head, a bar body
+    im, d, u = canvas()
+    d.rectangle([6 * u, 42 * u, 34 * u, 46 * u], fill=255)
+    d.rectangle([10 * u, 10 * u, 14 * u, 46 * u], fill=255)
+    d.rectangle([10 * u, 10 * u, 30 * u, 14 * u], fill=255)
+    d.rectangle([28 * u, 14 * u, 31 * u, 20 * u], fill=255)
+    cx, cy = 29.5 * u, 26 * u
+    d.ellipse([cx - 6 * u, cy - 6 * u, cx + 6 * u, cy + 6 * u], fill=255)
+    d.ellipse([cx - 3 * u, cy - 3 * u, cx + 3 * u, cy + 3 * u], fill=0)
+    d.rectangle([cx - 2 * u, cy + 6 * u, cx + 2 * u, cy + 22 * u], fill=255)
+    return finish(im)
+
+
 ICONS = {"2048": g2048, "minesweeper": minesweeper, "nonogram": nonogram, "tarot": tarot, "flashcards": flashcards,
          "stats": stats, "dashboard": dashboard, "sudoku": sudoku, "solitaire": solitaire, "chess": chess,
          "chanting": chanting, "blackjack": blackjack, "wisdom": wisdom, "dhamma": dhamma, "bible": bible,
-         "checkers": checkers, "othello": othello, "connect4": connect4, "pokdeng": pokdeng, "freecell": freecell}
+         "checkers": checkers, "othello": othello, "connect4": connect4, "pokdeng": pokdeng, "freecell": freecell,
+         "wordsearch": wordsearch, "hangman": hangman}
 
 if __name__ == "__main__":
     for app, draw in ICONS.items():

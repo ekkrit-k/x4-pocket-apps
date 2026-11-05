@@ -1,0 +1,9 @@
+{
+  "sdk": 2,
+  "id": "wordsearch",
+  "version": "1.0.0",
+  "entry": "app.wasm",
+  "name": { "en": "Word Search", "th": "ค้นหาคำ" },
+  "memory": 16,
+  "save": 8
+}
