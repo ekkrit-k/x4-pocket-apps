@@ -218,10 +218,33 @@ def bible():  # an open book with a knocked-out spine and a cross on the right p
     return finish(im)
 
 
+def othello():  # two overlapping discs, one solid and one a ring, echoing the app's own
+                # solid-vs-outline convention for its two colours
+    im, d, u = canvas()
+    d.ellipse([6 * u, 6 * u, 30 * u, 30 * u], fill=255)
+    d.ellipse([18 * u, 18 * u, 42 * u, 42 * u], fill=255)
+    d.ellipse([23 * u, 23 * u, 37 * u, 37 * u], fill=0)
+    return finish(im)
+
+
+def connect4():  # a slot frame with four discs stacked inside, alternating solid/ring to
+                  # show both players, echoing the drop-column mechanic
+    im, d, u = canvas()
+    d.rounded_rectangle([10 * u, 2 * u, 38 * u, 46 * u], 6 * u, fill=255)
+    d.rounded_rectangle([14 * u, 6 * u, 34 * u, 42 * u], 4 * u, fill=0)
+    cx = 24 * u
+    for i, y in enumerate((11 * u, 20 * u, 29 * u, 38 * u)):
+        r = 4 * u
+        d.ellipse([cx - r, y - r, cx + r, y + r], fill=255)
+        if i % 2:
+            d.ellipse([cx - r + 1.5 * u, y - r + 1.5 * u, cx + r - 1.5 * u, y + r - 1.5 * u], fill=0)
+    return finish(im)
+
+
 ICONS = {"2048": g2048, "minesweeper": minesweeper, "nonogram": nonogram, "tarot": tarot, "flashcards": flashcards,
          "stats": stats, "dashboard": dashboard, "sudoku": sudoku, "solitaire": solitaire, "chess": chess,
          "chanting": chanting, "blackjack": blackjack, "wisdom": wisdom, "dhamma": dhamma, "bible": bible,
-         "checkers": checkers}
+         "checkers": checkers, "othello": othello, "connect4": connect4}
 
 if __name__ == "__main__":
     for app, draw in ICONS.items():
