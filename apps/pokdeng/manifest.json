@@ -1,0 +1,9 @@
+{
+  "sdk": 1,
+  "id": "pokdeng",
+  "version": "1.0.0",
+  "entry": "app.wasm",
+  "name": { "en": "Pok Deng", "th": "ป๊อกเด้ง" },
+  "memory": 16,
+  "save": 20
+}

@@ -1,0 +1,9 @@
+{
+  "sdk": 1,
+  "id": "freecell",
+  "version": "1.0.0",
+  "entry": "app.wasm",
+  "name": { "en": "FreeCell", "th": "ฟรีเซลล์" },
+  "memory": 16,
+  "save": 217
+}

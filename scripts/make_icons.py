@@ -241,10 +241,27 @@ def connect4():  # a slot frame with four discs stacked inside, alternating soli
     return finish(im)
 
 
+def pokdeng():  # a playing card with a ten-point star burst knocked out ("เด้ง", the bounce/multiplier)
+    im, d, u = canvas()
+    d.rounded_rectangle([9 * u, 2 * u, 39 * u, 46 * u], 4 * u, fill=255)
+    star(d, 24 * u, 24 * u, 11 * u, 5 * u, 0)
+    return finish(im)
+
+
+def freecell():  # four free cells (solid) above two overlapping cascade cards
+    im, d, u = canvas()
+    for i in range(4):
+        x = (3 + i * 11) * u
+        d.rounded_rectangle([x, 4 * u, x + 9 * u, 14 * u], 2 * u, fill=255)
+    d.rounded_rectangle([8 * u, 20 * u, 30 * u, 44 * u], 3 * u, fill=255)
+    d.rounded_rectangle([18 * u, 24 * u, 40 * u, 44 * u], 3 * u, fill=255)
+    return finish(im)
+
+
 ICONS = {"2048": g2048, "minesweeper": minesweeper, "nonogram": nonogram, "tarot": tarot, "flashcards": flashcards,
          "stats": stats, "dashboard": dashboard, "sudoku": sudoku, "solitaire": solitaire, "chess": chess,
          "chanting": chanting, "blackjack": blackjack, "wisdom": wisdom, "dhamma": dhamma, "bible": bible,
-         "checkers": checkers, "othello": othello, "connect4": connect4}
+         "checkers": checkers, "othello": othello, "connect4": connect4, "pokdeng": pokdeng, "freecell": freecell}
 
 if __name__ == "__main__":
     for app, draw in ICONS.items():
