@@ -284,11 +284,45 @@ def hangman():  # a gallows (base, pole, beam, rope) and a hanging figure: a rin
     return finish(im)
 
 
+def slots():  # a one-armed bandit: a cabinet with a reel window and three reel symbols knocked
+              # out, a payline slit, and a lever on the side
+    im, d, u = canvas()
+    d.rounded_rectangle([3 * u, 6 * u, 40 * u, 44 * u], 5 * u, fill=255)
+    d.rectangle([8 * u, 14 * u, 35 * u, 26 * u], fill=0)
+    for cx in (14.5 * u, 21.5 * u, 28.5 * u):
+        d.ellipse([cx - 3 * u, 17 * u, cx + 3 * u, 23 * u], fill=255)
+    d.rectangle([3 * u, 34 * u, 40 * u, 38 * u], fill=0)
+    d.rounded_rectangle([40 * u, 10 * u, 43 * u, 30 * u], 1.5 * u, fill=255)
+    d.ellipse([38 * u, 3 * u, 45 * u, 10 * u], fill=255)
+    return finish(im)
+
+
+def dice():  # a die showing five pips, for the random-draw app
+    im, d, u = canvas()
+    d.rounded_rectangle([4 * u, 4 * u, 44 * u, 44 * u], 7 * u, fill=255)
+    r = 3.4 * u
+    for cx, cy in ((13 * u, 13 * u), (35 * u, 13 * u), (24 * u, 24 * u), (13 * u, 35 * u), (35 * u, 35 * u)):
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=0)
+    return finish(im)
+
+
+def answers():  # a closed book with a knocked-out question mark on the cover, for the
+                # Book-of-Answers app
+    im, d, u = canvas()
+    d.rounded_rectangle([7 * u, 4 * u, 41 * u, 44 * u], 4 * u, fill=255)
+    d.line([(24 * u, 4 * u), (24 * u, 44 * u)], fill=0, width=int(1.5 * u))
+    cx, topY = 31 * u, 13 * u
+    d.arc([cx - 6 * u, topY, cx + 6 * u, topY + 12 * u], start=200, end=70, fill=0, width=int(3 * u))
+    d.line([(cx, topY + 10 * u), (cx, topY + 16 * u)], fill=0, width=int(3 * u))
+    d.ellipse([cx - 2 * u, topY + 21 * u, cx + 2 * u, topY + 25 * u], fill=0)
+    return finish(im)
+
+
 ICONS = {"2048": g2048, "minesweeper": minesweeper, "nonogram": nonogram, "tarot": tarot, "flashcards": flashcards,
          "stats": stats, "dashboard": dashboard, "sudoku": sudoku, "solitaire": solitaire, "chess": chess,
          "chanting": chanting, "blackjack": blackjack, "wisdom": wisdom, "dhamma": dhamma, "bible": bible,
          "checkers": checkers, "othello": othello, "connect4": connect4, "pokdeng": pokdeng, "freecell": freecell,
-         "wordsearch": wordsearch, "hangman": hangman}
+         "wordsearch": wordsearch, "hangman": hangman, "slots": slots, "random": dice, "answers": answers}
 
 if __name__ == "__main__":
     for app, draw in ICONS.items():
