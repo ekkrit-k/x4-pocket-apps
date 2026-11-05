@@ -148,6 +148,22 @@ def chess():  # a knight silhouette (head, mane notch, ear) on a solid base, eye
     return finish(im)
 
 
+def checkers():  # a 4x4 checkerboard with a crowned disc (the king, ฮอส) over it
+    im, d, u = canvas()
+    n, cell, x0 = 4, 11, 2
+    for r in range(n):
+        for c in range(n):
+            if (r + c) % 2 == 0:
+                x, y = (x0 + c * cell) * u, (x0 + r * cell) * u
+                d.rectangle([x, y, x + cell * u, y + cell * u], fill=255)
+    cx, cy, r = 24 * u, 26 * u, 12 * u
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=255)
+    d.rectangle([cx - 7 * u, cy - 1 * u, cx + 7 * u, cy + 4 * u], fill=0)  # crown band, knocked out
+    for dx in (-7, -1.5, 4):
+        d.rectangle([cx + dx * u, cy - 6 * u, cx + (dx + 3) * u, cy - 1 * u], fill=0)  # crown teeth
+    return finish(im)
+
+
 def chanting():  # a lotus: three solid petals knocked out with vein lines, on a base line
     im, d, u = canvas()
     cx, baseY = 24 * u, 34 * u
@@ -204,7 +220,8 @@ def bible():  # an open book with a knocked-out spine and a cross on the right p
 
 ICONS = {"2048": g2048, "minesweeper": minesweeper, "nonogram": nonogram, "tarot": tarot, "flashcards": flashcards,
          "stats": stats, "dashboard": dashboard, "sudoku": sudoku, "solitaire": solitaire, "chess": chess,
-         "chanting": chanting, "blackjack": blackjack, "wisdom": wisdom, "dhamma": dhamma, "bible": bible}
+         "chanting": chanting, "blackjack": blackjack, "wisdom": wisdom, "dhamma": dhamma, "bible": bible,
+         "checkers": checkers}
 
 if __name__ == "__main__":
     for app, draw in ICONS.items():

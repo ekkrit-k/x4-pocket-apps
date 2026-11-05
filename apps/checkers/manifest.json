@@ -1,0 +1,9 @@
+{
+  "sdk": 2,
+  "id": "checkers",
+  "version": "1.0.0",
+  "entry": "app.wasm",
+  "name": { "en": "Checkers", "th": "หมากฮอส" },
+  "memory": 16,
+  "save": 71
+}
