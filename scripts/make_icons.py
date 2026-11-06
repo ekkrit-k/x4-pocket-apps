@@ -123,6 +123,15 @@ def sudoku():  # a 9x9 grid, heavier lines every three cells, a few solved cells
     return finish(im)
 
 
+def sokoban():  # a crate (solid square, knocked-out corner braces) pushed toward a goal dot
+    im, d, u = canvas()
+    d.rounded_rectangle([5 * u, 5 * u, 35 * u, 35 * u], 3 * u, fill=255)
+    d.line([(5 * u, 5 * u), (35 * u, 35 * u)], fill=0, width=int(3 * u))
+    d.line([(35 * u, 5 * u), (5 * u, 35 * u)], fill=0, width=int(3 * u))
+    d.ellipse([37 * u, 37 * u, 45 * u, 45 * u], fill=255)
+    return finish(im)
+
+
 def solitaire():  # a solid card with a knocked-out spade pip, fanned behind a second card
     im, d, u = canvas()
     d.rounded_rectangle([2 * u, 10 * u, 26 * u, 44 * u], 3 * u, fill=255)
@@ -204,7 +213,8 @@ def bible():  # an open book with a knocked-out spine and a cross on the right p
 
 ICONS = {"2048": g2048, "minesweeper": minesweeper, "nonogram": nonogram, "tarot": tarot, "flashcards": flashcards,
          "stats": stats, "dashboard": dashboard, "sudoku": sudoku, "solitaire": solitaire, "chess": chess,
-         "chanting": chanting, "blackjack": blackjack, "wisdom": wisdom, "dhamma": dhamma, "bible": bible}
+         "chanting": chanting, "blackjack": blackjack, "wisdom": wisdom, "dhamma": dhamma, "bible": bible,
+         "sokoban": sokoban}
 
 if __name__ == "__main__":
     for app, draw in ICONS.items():

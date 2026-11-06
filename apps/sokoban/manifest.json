@@ -1,0 +1,9 @@
+{
+  "sdk": 2,
+  "id": "sokoban",
+  "version": "1.0.0",
+  "entry": "app.wasm",
+  "name": { "en": "Sokoban", "th": "เข็นกล่อง" },
+  "memory": 16,
+  "save": 32
+}
