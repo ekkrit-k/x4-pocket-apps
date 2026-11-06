@@ -441,7 +441,7 @@ static void renderGame(int th_) {
       continue;
     }
     const int availH = bottom - y0 - 4;
-    int pitch = 16;
+    int pitch = x4_lineh(X4_UI10) + 4;  // one label line visible per covered card
     const int need = ch + (n - 1) * pitch;
     if (need > availH && n > 1) {
       pitch = (availH - ch) / (n - 1);

@@ -238,7 +238,7 @@ static void renderGame(void) {
     x4_text(x, wordY, letter, X4_SANS18, X4_BOLD | X4_CENTER);
   }
 
-  const int hintY = wordY + 34;
+  const int hintY = wordY + x4_lineh(X4_SANS18) + 8;
   if (over()) {
     const char* msg = wonNow() ? (t ? "ชนะ!" : "You win!") : (t ? "แพ้แล้ว คำคือ " : "You lose. The word was ");
     char line[WORD_MAX + 40];
