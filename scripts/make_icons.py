@@ -318,11 +318,21 @@ def answers():  # a closed book with a knocked-out question mark on the cover, f
     return finish(im)
 
 
+def sokoban():  # a crate (solid square, knocked-out corner braces) pushed toward a goal dot
+    im, d, u = canvas()
+    d.rounded_rectangle([5 * u, 5 * u, 35 * u, 35 * u], 3 * u, fill=255)
+    d.line([(5 * u, 5 * u), (35 * u, 35 * u)], fill=0, width=int(3 * u))
+    d.line([(35 * u, 5 * u), (5 * u, 35 * u)], fill=0, width=int(3 * u))
+    d.ellipse([37 * u, 37 * u, 45 * u, 45 * u], fill=255)
+    return finish(im)
+
+
 ICONS = {"2048": g2048, "minesweeper": minesweeper, "nonogram": nonogram, "tarot": tarot, "flashcards": flashcards,
          "stats": stats, "dashboard": dashboard, "sudoku": sudoku, "solitaire": solitaire, "chess": chess,
          "chanting": chanting, "blackjack": blackjack, "wisdom": wisdom, "dhamma": dhamma, "bible": bible,
          "checkers": checkers, "othello": othello, "connect4": connect4, "pokdeng": pokdeng, "freecell": freecell,
-         "wordsearch": wordsearch, "hangman": hangman, "slots": slots, "random": dice, "answers": answers}
+         "wordsearch": wordsearch, "hangman": hangman, "slots": slots, "random": dice, "answers": answers,
+         "sokoban": sokoban}
 
 if __name__ == "__main__":
     for app, draw in ICONS.items():
