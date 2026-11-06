@@ -265,6 +265,38 @@ X4_EXPORT(event) int event(int ev) {
   return 0;
 }
 
+// A data-file name ("animals1", "Easy 1") shown in the UI language: a known
+// prefix becomes its English or Thai label, then a space and the number.
+static const char* const LABELS[][3] = {
+    {"animals", "Animals", "สัตว์"},
+    {"fruits", "Fruits", "ผลไม้"},
+    {"countries", "Countries", "ประเทศ"},
+    {"colors", "Colors", "สี"},
+};
+static char labelBuf[48];
+static const char* displayName(const char* name) {
+  int k = 0;
+  while (name[k]) ++k;
+  int d = k;
+  while (d > 0 && name[d - 1] >= '0' && name[d - 1] <= '9') --d;
+  int e = d;
+  while (e > 0 && name[e - 1] == ' ') --e;
+  for (unsigned i = 0; i < sizeof(LABELS) / sizeof(LABELS[0]); ++i) {
+    const char* key = LABELS[i][0];
+    int n = 0;
+    while (n < e && key[n] == name[n]) ++n;
+    if (n != e || key[n]) continue;
+    const char* label = LABELS[i][th() ? 2 : 1];
+    int o = 0;
+    while (*label && o < (int)sizeof(labelBuf) - 1) labelBuf[o++] = *label++;
+    if (d < k && o < (int)sizeof(labelBuf) - 1) labelBuf[o++] = ' ';
+    for (int j = d; j < k && o < (int)sizeof(labelBuf) - 1; ++j) labelBuf[o++] = name[j];
+    labelBuf[o] = 0;
+    return labelBuf;
+  }
+  return name;
+}
+
 static void renderList(void) {
   const int t = th(), wd = x4_width(), side = 24;
   x4_title(t ? "ค้นหาคำ" : "Word Search");
@@ -286,7 +318,7 @@ static void renderList(void) {
     const int flags = on ? X4_INVERT : 0;
     if (on) x4_rfill(side, y, wd - 2 * side, rowH, 12, X4_BLACK);
     ensureName(i);
-    x4_text(side + 16, y + (rowH - lh) / 2, names[i][0] ? names[i] : "?", X4_UI12, flags);
+    x4_text(side + 16, y + (rowH - lh) / 2, names[i][0] ? displayName(names[i]) : "?", X4_UI12, flags);
     if (done) {
       const char* tick = t ? "เสร็จแล้ว" : "Done";
       x4_text(wd - side - 16 - x4_textw(tick, X4_UI10, 0), y + (rowH - x4_lineh(X4_UI10)) / 2, tick, X4_UI10, flags);
@@ -303,16 +335,16 @@ static char* put(char* p, const char* s) {
 static void renderPuzzle(void) {
   const int t = th(), pageW = x4_width(), side = 16;
   ensureName(prog.current);
-  x4_title(names[prog.current][0] ? names[prog.current] : (t ? "ค้นหาคำ" : "Word Search"));
+  x4_title(names[prog.current][0] ? displayName(names[prog.current]) : (t ? "ค้นหาคำ" : "Word Search"));
 
   const int top = x4_top(), bottom = x4_bottom();
   // The word list below needs ~4 rows at 26px plus a little margin; whatever
   // is left over bounds the grid cell, same safety sudoku applies to its 9x9.
   const int listH = 4 * 26 + 36;
   int cell = (pageW - 2 * side) / GRID;
-  if ((bottom - top - listH) / GRID < cell) cell = (bottom - top - listH) / GRID;
+  if ((bottom - top - listH - 8) / GRID < cell) cell = (bottom - top - listH - 8) / GRID;
   if (cell < 12) cell = 12;
-  const int gridW = cell * GRID, gx = (pageW - gridW) / 2, gy = top;
+  const int gridW = cell * GRID, gx = (pageW - gridW) / 2, gy = top + 4;
   const int font = cell >= 36 ? X4_SANS18 : X4_UI12, lh = x4_lineh(font);
 
   // Hint highlight first, so the letter drawn on top of it stays legible.
@@ -335,7 +367,8 @@ static void renderPuzzle(void) {
     x4_line(gx + w->col * cell + cell / 2, gy + w->row * cell + cell / 2, gx + ex * cell + cell / 2,
             gy + ey * cell + cell / 2, 3, X4_BLACK);
   }
-  x4_frame(gx, gy, gridW, gridW, 2, X4_BLACK);
+  // 4 px clear of the cells: centred glyphs sit a little right of centre.
+  x4_frame(gx - 4, gy - 4, gridW + 8, gridW + 8, 2, X4_BLACK);
   if (selecting) x4_frame(gx + sx * cell + 5, gy + sy * cell + 5, cell - 10, cell - 10, 2, X4_BLACK);
   // The live cursor is drawn last, so it stays visible over any highlight.
   x4_frame(gx + cx * cell + 2, gy + cy * cell + 2, cell - 4, cell - 4, 3, X4_BLACK);

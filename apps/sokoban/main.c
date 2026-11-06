@@ -377,6 +377,38 @@ X4_EXPORT(event) int event(int ev) {
   return 0;
 }
 
+// A data-file name ("animals1", "Easy 1") shown in the UI language: a known
+// prefix becomes its English or Thai label, then a space and the number.
+static const char* const LABELS[][3] = {
+    {"Easy", "Easy", "ง่าย"},
+    {"Medium", "Medium", "กลาง"},
+    {"Hard", "Hard", "ยาก"},
+    {"Expert", "Expert", "เซียน"},
+};
+static char labelBuf[48];
+static const char* displayName(const char* name) {
+  int k = 0;
+  while (name[k]) ++k;
+  int d = k;
+  while (d > 0 && name[d - 1] >= '0' && name[d - 1] <= '9') --d;
+  int e = d;
+  while (e > 0 && name[e - 1] == ' ') --e;
+  for (unsigned i = 0; i < sizeof(LABELS) / sizeof(LABELS[0]); ++i) {
+    const char* key = LABELS[i][0];
+    int n = 0;
+    while (n < e && key[n] == name[n]) ++n;
+    if (n != e || key[n]) continue;
+    const char* label = LABELS[i][th() ? 2 : 1];
+    int o = 0;
+    while (*label && o < (int)sizeof(labelBuf) - 1) labelBuf[o++] = *label++;
+    if (d < k && o < (int)sizeof(labelBuf) - 1) labelBuf[o++] = ' ';
+    for (int j = d; j < k && o < (int)sizeof(labelBuf) - 1; ++j) labelBuf[o++] = name[j];
+    labelBuf[o] = 0;
+    return labelBuf;
+  }
+  return name;
+}
+
 static void renderList(void) {
   const int t = th(), wd = x4_width(), side = 24;
   x4_title(t ? "เข็นกล่อง" : "Sokoban");
@@ -398,7 +430,7 @@ static void renderList(void) {
     const int flags = on ? X4_INVERT : 0;
     if (on) x4_rfill(side, y, wd - 2 * side, rowH, 12, X4_BLACK);
     ensureName(i);
-    x4_text(side + 16, y + (rowH - lh) / 2, names[i][0] ? names[i] : "?", X4_UI12, flags);
+    x4_text(side + 16, y + (rowH - lh) / 2, names[i][0] ? displayName(names[i]) : "?", X4_UI12, flags);
     if (done) {
       const char* tick = t ? "ผ่านแล้ว" : "Solved";
       x4_text(wd - side - 16 - x4_textw(tick, X4_UI10, 0), y + (rowH - x4_lineh(X4_UI10)) / 2, tick, X4_UI10, flags);
@@ -411,7 +443,7 @@ static void renderLevel(void) {
   const int t = th(), pageW = x4_width(), side = 12;
   ensureName(prog.current);
   if (names[prog.current][0]) {
-    x4_title(names[prog.current]);
+    x4_title(displayName(names[prog.current]));
   } else {
     char title[40];
     *putU(put(title, t ? "ด่าน #" : "Level #"), (unsigned)(prog.current + 1)) = 0;
