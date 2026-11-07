@@ -1,0 +1,9 @@
+{
+  "sdk": 2,
+  "id": "hangman",
+  "version": "1.0.0",
+  "entry": "app.wasm",
+  "name": { "en": "Hangman", "th": "แขวนคอ" },
+  "memory": 16,
+  "save": 16
+}

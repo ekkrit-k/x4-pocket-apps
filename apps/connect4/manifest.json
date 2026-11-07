@@ -1,0 +1,9 @@
+{
+  "sdk": 2,
+  "id": "connect4",
+  "version": "1.0.0",
+  "entry": "app.wasm",
+  "name": { "en": "Connect Four", "th": "เรียงสี่" },
+  "memory": 16,
+  "save": 46
+}

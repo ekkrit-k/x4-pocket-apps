@@ -1,0 +1,9 @@
+{
+  "sdk": 2,
+  "id": "othello",
+  "version": "1.0.0",
+  "entry": "app.wasm",
+  "name": { "en": "Othello", "th": "โอเทลโล" },
+  "memory": 16,
+  "save": 69
+}

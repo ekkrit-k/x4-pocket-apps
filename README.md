@@ -14,6 +14,36 @@
   <img src="docs/showcase/apps-2048.png" alt="2048" width="23%">
   <img src="docs/showcase/apps-nonogram.png" alt="โนโนแกรม" width="23%">
   <img src="docs/showcase/apps-tarot.png" alt="ไพ่ทาโรต์ สองถ้วย" width="23%">
+  <img src="docs/showcase/apps-sudoku.png" alt="ซูโดกุ" width="23%">
+</p>
+<p align="center">
+  <img src="docs/showcase/apps-chess.png" alt="หมากรุก" width="23%">
+  <img src="docs/showcase/apps-solitaire.png" alt="โซลิแทร์" width="23%">
+  <img src="docs/showcase/apps-blackjack.png" alt="แบล็กแจ็ก" width="23%">
+  <img src="docs/showcase/apps-chanting.png" alt="บทสวดมนต์" width="23%">
+</p>
+<p align="center">
+  <img src="docs/showcase/apps-dhamma.png" alt="ธรรมะ" width="23%">
+  <img src="docs/showcase/apps-quotes.png" alt="คำคม" width="23%">
+  <img src="docs/showcase/apps-bible.png" alt="ไบเบิล" width="23%">
+  <img src="docs/showcase/apps-checkers.png" alt="หมากฮอส" width="23%">
+</p>
+<p align="center">
+  <img src="docs/showcase/apps-othello.png" alt="โอเทลโล" width="23%">
+  <img src="docs/showcase/apps-connect4.png" alt="เรียงสี่" width="23%">
+  <img src="docs/showcase/apps-pokdeng.png" alt="ป๊อกเด้ง" width="23%">
+  <img src="docs/showcase/apps-freecell.png" alt="ฟรีเซลล์" width="23%">
+</p>
+<p align="center">
+  <img src="docs/showcase/apps-sokoban.png" alt="เข็นกล่อง" width="23%">
+  <img src="docs/showcase/apps-wordsearch.png" alt="ค้นหาคำ" width="23%">
+  <img src="docs/showcase/apps-hangman.png" alt="แขวนคอ" width="23%">
+  <img src="docs/showcase/apps-slots.png" alt="สล็อตแมชชีน" width="23%">
+</p>
+<p align="center">
+  <img src="docs/showcase/apps-random.png" alt="หัวก้อย" width="23%">
+  <img src="docs/showcase/apps-random-yesno.png" alt="ใช่/ไม่ใช่" width="23%">
+  <img src="docs/showcase/apps-answers.png" alt="หนังสือคำตอบ" width="23%">
 </p>
 
 <sub>ภาพหน้าจอจาก X4 เครื่องจริง</sub>
@@ -33,8 +63,19 @@
 | Blackjack (แบล็กแจ็ก) | v1 | ซ้าย/ขวา เดิมพัน · Confirm แจกไพ่/จั่ว · ขวา หยุด · ขึ้น เพิ่มเท่าตัว |
 | Chanting (บทสวดมนต์) | v2 | ลูกศร เปลี่ยนหน้า · Confirm ซ่อน/แสดงคำแปล · กดค้าง กลับรายการบท |
 | Quotes (คำคม) · Dhamma (ธรรมะ) · Bible verses (ไบเบิล) | v2 | สุ่มข้อความเมื่อเปิด · ซ้าย/ขวา ก่อนหน้า/ถัดไป · Confirm ไทย/อังกฤษ · กดค้าง สุ่มใหม่ |
+| Checkers (หมากฮอส) · Othello (โอเทลโล) | v2 | เล่นกับเครื่อง (ง่าย/กลาง/ยาก) หรือสองคน · ลูกศร เลื่อนช่อง · Confirm เลือก/เดิน/วาง · กดค้าง ย้อนตา |
+| Connect Four (เรียงสี่) | v2 | เล่นกับเครื่อง (ง่าย/กลาง/ยาก) หรือสองคน · ซ้าย/ขวา เลือกแถว · Confirm หยอด · กดค้าง ย้อนตา |
+| Pok Deng (ป๊อกเด้ง) | v1 | ซ้าย/ขวา เดิมพัน · Confirm แจกไพ่/จั่ว · ขวา หยุด |
+| FreeCell (ฟรีเซลล์) | v1 | ซ้าย/ขวา เลือกตา (กดค้าง สุ่ม) · ในเกม ซ้าย/ขวา เลือกกอง · ลง จำนวนไพ่ที่หยิบ · Confirm หยิบ/วาง · ขึ้น ย้อนกลับ |
+| Sokoban (เข็นกล่อง) | v2 | เลือกด่าน · ลูกศร เดิน/ดันกล่อง · กดค้าง ย้อนกลับ (ถ้าไม่มีให้ย้อน เริ่มด่านใหม่) |
+| Word search (ค้นหาคำ) | v2 | เลือกโจทย์ · ลูกศร เลื่อนช่อง · Confirm เริ่ม/จบคำ · กดค้าง ใบ้คำ |
+| Hangman (แขวนคอ) | v2 | เลือกระดับ · ลูกศร เลือกตัวอักษร · Confirm เดา · มีคำใบ้ภาษาไทย |
+| Slot machine (สล็อตแมชชีน) | v1 | ซ้าย/ขวา เดิมพัน · Confirm หมุน · ขึ้น ตารางรางวัล · เครดิตเล่นสนุก ไม่ใช่เงินจริง |
+| Random (สุ่ม) | v1 | ซ้าย/ขวา หัวก้อย หรือ ใช่/ไม่ใช่ · Confirm โยน/ถาม |
+| Book of Answers (หนังสือคำตอบ) | v2 | ตั้งคำถามในใจ · Confirm เปิดคำตอบ · ซ้าย/ขวา ไทย/อังกฤษ |
 
 ปุ่ม Back ออกจากแอปเสมอ แอปที่ใช้ SDK v2 ต้องใช้เฟิร์มแวร์ที่มี SDK v2
+หน้าแอปแสดงแอปบนการ์ดครบทุกตัวตั้งแต่ crosspoint-x4 2.0.0-th.3 เฟิร์มแวร์ก่อนหน้านั้นแสดงแค่ 16 ตัวแรก
 
 เนื้อหาบน SD (UTF-8 คั่นด้วย TAB, ข้ามบรรทัดว่างและบรรทัดที่ขึ้นต้นด้วย `#`):
 
@@ -72,6 +113,10 @@ Dashboard need SDK v2 (TSV row index, directory listing, reading stats, the dash
 Also: Sudoku, Solitaire, Chess (vs the computer at three levels, or two players; real piece images), Blackjack,
 Chanting (Thai Buddhist chants with meanings) and three quote apps that open on a random entry: Quotes, Dhamma and
 Bible verses (KJV English; the Thai renderings and the Dhamma texts are original translations).
+More games: Checkers (Thai rules), Othello and Connect Four (vs the computer at three levels, or two players),
+Pok Deng, FreeCell, Sokoban, Word search, Hangman (English words with Thai hints) and a just-for-fun Slot machine,
+plus Random (coin flip, yes/no) and Book of Answers (ask a question in your head, open a random answer).
+The hub shows every app on the card from crosspoint-x4 2.0.0-th.3; earlier firmware lists only the first 16.
 Back always leaves an app; holding Confirm returns to an app's own list where it has one.
 Each app's hub icon is `apps/<id>/icon.bmp` (32x32, 1-bit, from `scripts/make_icons.py`). The tarot pack
 ships the 78 Rider-Waite-Smith 1909 scans from Wikimedia Commons (public domain), converted by

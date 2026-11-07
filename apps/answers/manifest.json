@@ -1,0 +1,9 @@
+{
+  "sdk": 2,
+  "id": "answers",
+  "version": "1.0.0",
+  "entry": "app.wasm",
+  "name": { "en": "Book of Answers", "th": "หนังสือคำตอบ" },
+  "memory": 16,
+  "save": 4
+}

@@ -1,0 +1,9 @@
+{
+  "sdk": 1,
+  "id": "random",
+  "version": "1.0.0",
+  "entry": "app.wasm",
+  "name": { "en": "Random", "th": "สุ่ม" },
+  "memory": 16,
+  "save": 32
+}

@@ -148,6 +148,22 @@ def chess():  # a knight silhouette (head, mane notch, ear) on a solid base, eye
     return finish(im)
 
 
+def checkers():  # a 4x4 checkerboard with a crowned disc (the king, ฮอส) over it
+    im, d, u = canvas()
+    n, cell, x0 = 4, 11, 2
+    for r in range(n):
+        for c in range(n):
+            if (r + c) % 2 == 0:
+                x, y = (x0 + c * cell) * u, (x0 + r * cell) * u
+                d.rectangle([x, y, x + cell * u, y + cell * u], fill=255)
+    cx, cy, r = 24 * u, 26 * u, 12 * u
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=255)
+    d.rectangle([cx - 7 * u, cy - 1 * u, cx + 7 * u, cy + 4 * u], fill=0)  # crown band, knocked out
+    for dx in (-7, -1.5, 4):
+        d.rectangle([cx + dx * u, cy - 6 * u, cx + (dx + 3) * u, cy - 1 * u], fill=0)  # crown teeth
+    return finish(im)
+
+
 def chanting():  # a lotus: three solid petals knocked out with vein lines, on a base line
     im, d, u = canvas()
     cx, baseY = 24 * u, 34 * u
@@ -202,9 +218,121 @@ def bible():  # an open book with a knocked-out spine and a cross on the right p
     return finish(im)
 
 
+def othello():  # two overlapping discs, one solid and one a ring, echoing the app's own
+                # solid-vs-outline convention for its two colours
+    im, d, u = canvas()
+    d.ellipse([6 * u, 6 * u, 30 * u, 30 * u], fill=255)
+    d.ellipse([18 * u, 18 * u, 42 * u, 42 * u], fill=255)
+    d.ellipse([23 * u, 23 * u, 37 * u, 37 * u], fill=0)
+    return finish(im)
+
+
+def connect4():  # a slot frame with four discs stacked inside, alternating solid/ring to
+                  # show both players, echoing the drop-column mechanic
+    im, d, u = canvas()
+    d.rounded_rectangle([10 * u, 2 * u, 38 * u, 46 * u], 6 * u, fill=255)
+    d.rounded_rectangle([14 * u, 6 * u, 34 * u, 42 * u], 4 * u, fill=0)
+    cx = 24 * u
+    for i, y in enumerate((11 * u, 20 * u, 29 * u, 38 * u)):
+        r = 4 * u
+        d.ellipse([cx - r, y - r, cx + r, y + r], fill=255)
+        if i % 2:
+            d.ellipse([cx - r + 1.5 * u, y - r + 1.5 * u, cx + r - 1.5 * u, y + r - 1.5 * u], fill=0)
+    return finish(im)
+
+
+def pokdeng():  # a playing card with a ten-point star burst knocked out ("เด้ง", the bounce/multiplier)
+    im, d, u = canvas()
+    d.rounded_rectangle([9 * u, 2 * u, 39 * u, 46 * u], 4 * u, fill=255)
+    star(d, 24 * u, 24 * u, 11 * u, 5 * u, 0)
+    return finish(im)
+
+
+def freecell():  # four free cells (solid) above two overlapping cascade cards
+    im, d, u = canvas()
+    for i in range(4):
+        x = (3 + i * 11) * u
+        d.rounded_rectangle([x, 4 * u, x + 9 * u, 14 * u], 2 * u, fill=255)
+    d.rounded_rectangle([8 * u, 20 * u, 30 * u, 44 * u], 3 * u, fill=255)
+    d.rounded_rectangle([18 * u, 24 * u, 40 * u, 44 * u], 3 * u, fill=255)
+    return finish(im)
+
+
+def wordsearch():  # a magnifying glass; two knocked-out-then-refilled specks stand for found letters
+    im, d, u = canvas()
+    c = 20 * u
+    d.ellipse([c - 16 * u, c - 16 * u, c + 16 * u, c + 16 * u], fill=255)
+    d.ellipse([c - 10 * u, c - 10 * u, c + 10 * u, c + 10 * u], fill=0)
+    for dx, dy in ((-5, -3), (4, 4)):
+        d.rectangle([c + dx * u - 2 * u, c + dy * u - 2 * u, c + dx * u + 2 * u, c + dy * u + 2 * u], fill=255)
+    ang = math.pi / 4
+    d.line([(c + 11 * u * math.cos(ang), c + 11 * u * math.sin(ang)),
+            (c + 27 * u * math.cos(ang), c + 27 * u * math.sin(ang))], fill=255, width=int(7 * u))
+    return finish(im)
+
+
+def hangman():  # a gallows (base, pole, beam, rope) and a hanging figure: a ring head, a bar body
+    im, d, u = canvas()
+    d.rectangle([6 * u, 42 * u, 34 * u, 46 * u], fill=255)
+    d.rectangle([10 * u, 10 * u, 14 * u, 46 * u], fill=255)
+    d.rectangle([10 * u, 10 * u, 30 * u, 14 * u], fill=255)
+    d.rectangle([28 * u, 14 * u, 31 * u, 20 * u], fill=255)
+    cx, cy = 29.5 * u, 26 * u
+    d.ellipse([cx - 6 * u, cy - 6 * u, cx + 6 * u, cy + 6 * u], fill=255)
+    d.ellipse([cx - 3 * u, cy - 3 * u, cx + 3 * u, cy + 3 * u], fill=0)
+    d.rectangle([cx - 2 * u, cy + 6 * u, cx + 2 * u, cy + 22 * u], fill=255)
+    return finish(im)
+
+
+def slots():  # a one-armed bandit: a cabinet with a reel window and three reel symbols knocked
+              # out, a payline slit, and a lever on the side
+    im, d, u = canvas()
+    d.rounded_rectangle([3 * u, 6 * u, 40 * u, 44 * u], 5 * u, fill=255)
+    d.rectangle([8 * u, 14 * u, 35 * u, 26 * u], fill=0)
+    for cx in (14.5 * u, 21.5 * u, 28.5 * u):
+        d.ellipse([cx - 3 * u, 17 * u, cx + 3 * u, 23 * u], fill=255)
+    d.rectangle([3 * u, 34 * u, 40 * u, 38 * u], fill=0)
+    d.rounded_rectangle([40 * u, 10 * u, 43 * u, 30 * u], 1.5 * u, fill=255)
+    d.ellipse([38 * u, 3 * u, 45 * u, 10 * u], fill=255)
+    return finish(im)
+
+
+def dice():  # a die showing five pips, for the random-draw app
+    im, d, u = canvas()
+    d.rounded_rectangle([4 * u, 4 * u, 44 * u, 44 * u], 7 * u, fill=255)
+    r = 3.4 * u
+    for cx, cy in ((13 * u, 13 * u), (35 * u, 13 * u), (24 * u, 24 * u), (13 * u, 35 * u), (35 * u, 35 * u)):
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=0)
+    return finish(im)
+
+
+def answers():  # a closed book with a knocked-out question mark on the cover, for the
+                # Book-of-Answers app
+    im, d, u = canvas()
+    d.rounded_rectangle([7 * u, 4 * u, 41 * u, 44 * u], 4 * u, fill=255)
+    d.line([(24 * u, 4 * u), (24 * u, 44 * u)], fill=0, width=int(1.5 * u))
+    cx, topY = 31 * u, 13 * u
+    d.arc([cx - 6 * u, topY, cx + 6 * u, topY + 12 * u], start=200, end=70, fill=0, width=int(3 * u))
+    d.line([(cx, topY + 10 * u), (cx, topY + 16 * u)], fill=0, width=int(3 * u))
+    d.ellipse([cx - 2 * u, topY + 21 * u, cx + 2 * u, topY + 25 * u], fill=0)
+    return finish(im)
+
+
+def sokoban():  # a crate (solid square, knocked-out corner braces) pushed toward a goal dot
+    im, d, u = canvas()
+    d.rounded_rectangle([5 * u, 5 * u, 35 * u, 35 * u], 3 * u, fill=255)
+    d.line([(5 * u, 5 * u), (35 * u, 35 * u)], fill=0, width=int(3 * u))
+    d.line([(35 * u, 5 * u), (5 * u, 35 * u)], fill=0, width=int(3 * u))
+    d.ellipse([37 * u, 37 * u, 45 * u, 45 * u], fill=255)
+    return finish(im)
+
+
 ICONS = {"2048": g2048, "minesweeper": minesweeper, "nonogram": nonogram, "tarot": tarot, "flashcards": flashcards,
          "stats": stats, "dashboard": dashboard, "sudoku": sudoku, "solitaire": solitaire, "chess": chess,
-         "chanting": chanting, "blackjack": blackjack, "wisdom": wisdom, "dhamma": dhamma, "bible": bible}
+         "chanting": chanting, "blackjack": blackjack, "wisdom": wisdom, "dhamma": dhamma, "bible": bible,
+         "checkers": checkers, "othello": othello, "connect4": connect4, "pokdeng": pokdeng, "freecell": freecell,
+         "wordsearch": wordsearch, "hangman": hangman, "slots": slots, "random": dice, "answers": answers,
+         "sokoban": sokoban}
 
 if __name__ == "__main__":
     for app, draw in ICONS.items():
