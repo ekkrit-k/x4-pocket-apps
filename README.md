@@ -1,6 +1,6 @@
 # x4-pocket-apps
 
-แอปสำหรับ Xteink X4 ที่ใช้เฟิร์มแวร์ [crosspoint-x4](https://github.com/AKKatung159/crosspoint-x4) (Pocket SDK)
+แอปสำหรับ Xteink X4 ที่ใช้เฟิร์มแวร์ [crosspoint-x4](https://git.ekkrit.xyz/AKKatung159/crosspoint-x4) (Pocket SDK)
 แต่ละแอปเป็นไฟล์ `.xpa` (zip) — แตกไฟล์ที่ `/apps/` บน SD แล้วเปิดจาก Home → แอป
 แอปที่ id ตรงกับแอปในเฟิร์มแวร์จะแสดงแทนตัวในเฟิร์มแวร์
 
