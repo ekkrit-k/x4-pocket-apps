@@ -2,6 +2,8 @@
 
 แอปสำหรับ Xteink X4 ที่ใช้เฟิร์มแวร์ [crosspoint-x4](https://git.ekkrit.xyz/AKKatung159/crosspoint-x4) (Pocket SDK)
 แต่ละแอปเป็นไฟล์ `.xpa` (zip) — แตกไฟล์ที่ `/apps/` บน SD แล้วเปิดจาก Home → แอป
+ลงทุกแอปทีเดียว: โหลด `x4-apps-all.zip` จากหน้า [Releases](https://git.ekkrit.xyz/AKKatung159/x4-pocket-apps/releases)
+แล้วแตกไฟล์ที่ root ของการ์ด (ได้ `/apps/<id>/` ครบทุกตัว) ไฟล์ zip ของ source code ใช้ไม่ได้ เพราะไม่มี `app.wasm`
 แอปที่ id ตรงกับแอปในเฟิร์มแวร์จะแสดงแทนตัวในเฟิร์มแวร์
 
 <p align="center">
@@ -107,7 +109,8 @@ tests/emu.sh <eink-qemu> <firmware.bin> [dir]  # Linux: ทุกแอปบน
 <details><summary>English</summary>
 
 Apps for the Xteink X4 running the crosspoint-x4 firmware (Pocket SDK). Each app ships as a `.xpa`
-(a zip): unzip it into `/apps/` on the SD card and open it from Home → Apps. An app whose id matches a
+(a zip): unzip it into `/apps/` on the SD card and open it from Home → Apps. To install every app at once,
+unzip `x4-apps-all.zip` from the releases at the root of the card; the source-code archive has no `app.wasm`. An app whose id matches a
 built-in one replaces it in the list. 2048 and Minesweeper use SDK v1; Nonogram, Tarot, Flashcards, Reading stats and
 Dashboard need SDK v2 (TSV row index, directory listing, reading stats, the dashboard image and Wi-Fi sync).
 Also: Sudoku, Solitaire, Chess (vs the computer at three levels, or two players; real piece images), Blackjack,
